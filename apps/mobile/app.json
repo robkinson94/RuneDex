@@ -28,6 +28,12 @@
     "plugins": ["expo-router"],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d14c4a56-4deb-4daa-9eb8-1372ae974a63"
+      }
+    },
+    "owner": "robkinson94"
   }
 }
