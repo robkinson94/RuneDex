@@ -1,8 +1,9 @@
 import { normaliseRsn, rawHiscoresResponseSchema, type HiscoresSnapshot } from '@runedex/contracts';
-import { CircuitBreaker } from '../circuitBreaker';
-import { ProviderError, isProviderError } from '../errors';
-import { fetchWithTimeout, TimeoutError, type FetchLike } from '../http';
-import { DEFAULT_RETRY, retryWithBackoff, type RetryOptions } from '../retry';
+import type { CircuitBreaker } from '../circuitBreaker';
+import { ProviderError } from '../errors';
+import type { FetchLike } from '../http';
+import { createResilientGetter } from '../resilientGet';
+import type { RetryOptions } from '../retry';
 import { TtlCache } from '../ttlCache';
 import { normaliseHiscores } from './normalise';
 
@@ -10,6 +11,8 @@ export const HISCORES_BASE_URL = 'https://secure.runescape.com/m=hiscore_oldscho
 
 /** Proposed TTL from SPEC §6. */
 export const HISCORES_CACHE_TTL_MS = 15 * 60 * 1000;
+
+const PROVIDER_NAME = 'Hiscores';
 
 export interface HiscoresClientOptions {
   userAgent: string;
@@ -31,52 +34,20 @@ export interface HiscoresClient {
   lookup(rsn: string): Promise<HiscoresLookupResult>;
 }
 
-/** Transient failures worth retrying: timeouts, network errors and 5xx responses. */
-class TransientHttpError extends Error {
-  constructor(readonly status: number | null) {
-    super(status === null ? 'Network error' : `Upstream responded ${status}`);
-    this.name = 'TransientHttpError';
-  }
-}
-
-function isRetryable(error: unknown): boolean {
-  return error instanceof TransientHttpError || error instanceof TimeoutError;
-}
-
 export function createHiscoresClient(options: HiscoresClientOptions): HiscoresClient {
-  const fetchImpl: FetchLike = options.fetch ?? fetch;
   const baseUrl = options.baseUrl ?? HISCORES_BASE_URL;
-  const timeoutMs = options.timeoutMs ?? 5_000;
-  const retry = options.retry ?? DEFAULT_RETRY;
-  const breaker =
-    options.breaker ?? new CircuitBreaker({ failureThreshold: 5, cooldownMs: 30_000 });
   const cache =
     options.cache ??
     new TtlCache<HiscoresSnapshot>({ ttlMs: HISCORES_CACHE_TTL_MS, maxEntries: 500 });
   const now = options.now ?? (() => new Date());
-
-  async function requestOnce(rsn: string): Promise<string> {
-    const url = `${baseUrl}/index_lite.json?player=${encodeURIComponent(rsn)}`;
-    let response;
-    try {
-      response = await fetchWithTimeout(
-        fetchImpl,
-        url,
-        { headers: { 'User-Agent': options.userAgent, Accept: 'application/json' } },
-        timeoutMs,
-      );
-    } catch (error) {
-      if (error instanceof TimeoutError) throw error;
-      throw new TransientHttpError(null);
-    }
-    if (response.status === 200) return response.text();
-    if (response.status === 404)
-      throw new ProviderError('notFound', 'Player not found on the Hiscores');
-    if (response.status === 429)
-      throw new ProviderError('rateLimited', 'Hiscores rate limit reached');
-    if (response.status >= 500) throw new TransientHttpError(response.status);
-    throw new ProviderError('unavailable', `Unexpected Hiscores status ${response.status}`);
-  }
+  const getter = createResilientGetter({
+    providerName: PROVIDER_NAME,
+    userAgent: options.userAgent,
+    ...(options.fetch && { fetch: options.fetch }),
+    ...(options.timeoutMs !== undefined && { timeoutMs: options.timeoutMs }),
+    ...(options.retry && { retry: options.retry }),
+    ...(options.breaker && { breaker: options.breaker }),
+  });
 
   return {
     async lookup(rsn) {
@@ -84,50 +55,18 @@ export function createHiscoresClient(options: HiscoresClientOptions): HiscoresCl
       const hit = cache.get(key);
       if (hit) return { snapshot: hit, cached: true };
 
-      if (!breaker.canRequest()) {
-        throw new ProviderError('unavailable', 'Hiscores circuit is open');
-      }
-
-      let body: string;
-      try {
-        body = await retryWithBackoff(() => requestOnce(rsn), isRetryable, retry);
-      } catch (error) {
-        // A missing player is a normal answer, not a provider fault.
-        if (isProviderError(error) && error.code === 'notFound') {
-          breaker.recordSuccess();
-          throw error;
-        }
-        breaker.recordFailure();
-        if (isProviderError(error)) throw error;
-        throw new ProviderError('unavailable', 'Hiscores did not respond', { cause: error });
-      }
-
-      let json: unknown;
-      try {
-        json = JSON.parse(body);
-      } catch (error) {
-        breaker.recordFailure();
-        throw new ProviderError('schemaChanged', 'Hiscores returned invalid JSON', {
-          cause: error,
-        });
-      }
-
-      const raw = rawHiscoresResponseSchema.safeParse(json);
-      if (!raw.success) {
-        breaker.recordFailure();
-        throw new ProviderError('schemaChanged', 'Hiscores response shape changed', {
-          cause: raw.error,
-        });
-      }
-
-      let snapshot: HiscoresSnapshot;
-      try {
-        snapshot = normaliseHiscores(raw.data, now());
-      } catch (error) {
-        breaker.recordFailure();
-        throw error;
-      }
-      breaker.recordSuccess();
+      const snapshot = await getter.getJson(
+        `${baseUrl}/index_lite.json?player=${encodeURIComponent(rsn)}`,
+        (json) => {
+          const raw = rawHiscoresResponseSchema.safeParse(json);
+          if (!raw.success) {
+            throw new ProviderError('schemaChanged', 'Hiscores response shape changed', {
+              cause: raw.error,
+            });
+          }
+          return normaliseHiscores(raw.data, now());
+        },
+      );
       cache.set(key, snapshot);
       return { snapshot, cached: false };
     },

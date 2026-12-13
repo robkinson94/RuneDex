@@ -4,7 +4,7 @@ _Last updated: 13 December 2026_
 
 ## Current phase
 
-**Phase 1 — foundations and public-data MVP** (SPEC §17). The Hiscores vertical slice is deployed to dev, verified live over HTTP, and the app boots on the iOS simulator against dev. Phase 0 permission requests have not been sent yet (see `docs/policy-review.md`).
+**Phase 1 — foundations and public-data MVP** (SPEC §17). The Hiscores and Dex item slices are deployed to dev and verified live; the app runs on the iOS simulator against dev (sign-in persistence, Dex search and item detail checked with screenshots). Phase 0 permission requests have not been sent yet (see `docs/policy-review.md`).
 
 ## SPEC §18 first implementation task
 
@@ -20,13 +20,15 @@ _Last updated: 13 December 2026_
 | 8 | RuneLite Stage 1 local spike | Not started (`integrations/runelite/README.md`) |
 | 9 | Setup docs and report | **Done** (`README.md`, this file) |
 
-Remaining Phase 1 scope after this: Dex search over cached reference data, the RuneLite spike, and iOS/Android internal builds.
+| — | Dex search over cached reference data (SPEC §17) | **Done for items**, deployed: daily `refreshReferenceItems` (prices API v2 `/mapping`, 4,682 items) into versioned chunks (ADR-007); local search (exact, prefix, word, substring, item ID) with a members filter; item detail with wiki link and licence attribution. Monsters and quests are not covered yet |
+
+Remaining Phase 1 scope: the RuneLite spike, and iOS/Android internal builds.
 
 ## Environments
 
 | Environment | Firebase project | State |
 |---|---|---|
-| dev | `runedex-4ac63` (alias `dev` and `default` in `.firebaserc`) | Blaze plan. Firestore `(default)` in **europe-west2** with delete protection. Rules, indexes and the `rateLimits.expiresAt` TTL policy deployed. Web app "RuneDex Mobile" registered; its config is in the gitignored `apps/mobile/.env.local`. Firestore, Identity Toolkit and Secret Manager APIs enabled. A £25/month budget alert already exists (created by Firebase). Auth: Email/Password, Google and Apple enabled (standard Firebase Auth). `importHiscores` deployed in europe-west2 with `PROVIDER_CONTACT` = the GitHub repo URL; Artifact Registry cleanup policy keeps 7 days of images |
+| dev | `runedex-4ac63` (alias `dev` and `default` in `.firebaserc`) | Blaze plan. Firestore `(default)` in **europe-west2** with delete protection. Rules, indexes and the `rateLimits.expiresAt` TTL policy deployed. Web app "RuneDex Mobile" registered; its config is in the gitignored `apps/mobile/.env.local`. Firestore, Identity Toolkit and Secret Manager APIs enabled. A £25/month budget alert already exists (created by Firebase). Auth: Email/Password, Google and Apple enabled (standard Firebase Auth). `importHiscores` and `refreshReferenceItems` (Cloud Scheduler, daily 04:00 Europe/London) deployed in europe-west2 with `PROVIDER_CONTACT` = the GitHub repo URL. Item reference manifest live (4,682 items, 5 chunks). Artifact Registry cleanup policy keeps 7 days of images |
 | staging | — | Not created |
 | prod | — | Not created |
 | local | `demo-runedex` | Emulators only; cannot reach real services |
@@ -70,17 +72,16 @@ Remaining Phase 1 scope after this: Dex search over cached reference data, the R
 
 ## Blockers and items needing Rob
 
-1. **Leftover test data on dev.** The live smoke test created Auth user `rQAMVLfc7fN6MY2anBEjH8Iim712` (smoke-…@example.com), its `users/rQAMVLfc7fN6MY2anBEjH8Iim712` tree (one character, "lynx titan") and `rateLimits/importHiscores_rQAMVLfc7fN6MY2anBEjH8Iim712`. Deleting them was blocked by the session's permission settings; remove them in the Firebase console or allow the deletion.
-2. **Google and Apple sign-in** are enabled in Firebase but not built into the app (needs a development build).
-3. **Phase 0 questions** (SPEC §3) have not been sent.
-4. **Staging and prod** Firebase projects do not exist yet.
-5. **Java 25** recommended for future firebase-tools releases.
+1. **Google and Apple sign-in** are enabled in Firebase but not built into the app (needs a development build).
+2. **Phase 0 questions** (SPEC §3) have not been sent.
+3. **Staging and prod** Firebase projects do not exist yet.
+4. **Java 25** recommended for future firebase-tools releases.
 
 ## Next steps
 
-1. Rob tries the full flow on the simulator: create account, add character, refresh, sign out.
-2. Dex search over cached reference data (Wiki adapter; Wiki content stays free-tier until Phase 0 question 3 is answered).
-3. RuneLite Stage 1 spike from the official template.
+1. Rob tries the full flow on the simulator: add character, refresh, Dex search, sign out.
+2. RuneLite Stage 1 spike from the official template.
+3. Dex: monsters and quests; GE market prices (`/latest`) as a separate slice with a cost review.
 4. EAS development build (also needed for Google and Apple sign-in) for iOS and Android internal testing (Phase 1 exit criterion).
 
 ## Running locally against emulators
@@ -96,11 +97,14 @@ Remaining Phase 1 scope after this: Dex search over cached reference data, the R
 | `npm run format:check` | Pass |
 | `npm run lint` | Pass (root and mobile, including React Compiler rules) |
 | `npm run typecheck` | Pass (firebase tests, contracts, domain, providers, functions, mobile) |
-| `npm test` | Pass: contracts 36, domain 25, providers 24, functions 1, mobile 14 |
-| `npm run test:emulators` | Pass: 20 (10 rules, 10 `importHiscores` handler) |
+| `npm test` | Pass: contracts 36, domain 25, providers 33, functions 2, mobile 20 |
+| `npm run test:emulators` | Pass: 26 (13 rules, 10 `importHiscores` handler, 3 reference sync) |
 | Functions emulator smoke test (HTTP callable) | Function registers in europe-west2; unauthenticated → 401 `UNAUTHENTICATED`; invalid or extra fields → 400 `INVALID_ARGUMENT` |
 | `npx expo export --platform ios` (unminified) | Bundles; React Native Auth persistence included |
 | `firebase deploy --only firestore:rules,firestore:indexes --project dev` | Deployed |
 | `firebase deploy --only functions --project dev` | First attempt failed (Cloud Build could not install workspace packages); after moving to `functions/deploy`, deployed |
 | Live dev test over HTTP | Unauthenticated 401; import 200 (1.6 s); repeat served from cache (234 ms) with the same character; unknown name 404 `PLAYER_NOT_FOUND`; Firestore state correct (24 skills, unranked Sailing stored as null) |
 | `npx expo start --ios` | Bundled 1,830 modules; app opens on the sign-in screen with no runtime warnings |
+| Test data cleanup on dev | Smoke-test user, its `users/` tree and rate-limit document deleted (all 404 afterwards) |
+| `refreshReferenceItems` triggered manually on dev | Complete; manifest version `e0799373af720abe`, 4,682 items in 5 chunks |
+| Simulator (watch-mode Metro) | Session persisted across reload; Dex shows 4,682 items with attribution; item 10344 detail matches the source data |

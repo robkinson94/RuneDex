@@ -34,6 +34,7 @@ export default function RootLayout() {
           <Stack.Protected guard={status === 'signedIn'}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="dex/item/[id]" />
           </Stack.Protected>
           <Stack.Protected guard={status === 'signedOut'}>
             <Stack.Screen name="sign-in" />

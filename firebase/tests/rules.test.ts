@@ -67,3 +67,30 @@ describe('firestore rules: server-only collections', () => {
     await assertFails(setDoc(doc(db, `entitlements/${ALICE_UID}`), { tier: 'pro' }));
   });
 });
+
+describe('firestore rules: reference data', () => {
+  const CHUNK_PATH = 'referenceIndexes/items/versions/v1/chunks/0';
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'referenceIndexes/items'), { currentVersion: 'v1' });
+      await setDoc(doc(context.firestore(), CHUNK_PATH), { items: [] });
+    });
+  });
+
+  it('lets signed-in users read the manifest and chunks', async () => {
+    const db = env.authenticatedContext(ALICE_UID).firestore();
+    await assertSucceeds(getDoc(doc(db, 'referenceIndexes/items')));
+    await assertSucceeds(getDoc(doc(db, CHUNK_PATH)));
+  });
+
+  it('denies unauthenticated reads', async () => {
+    const db = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(db, CHUNK_PATH)));
+  });
+
+  it('denies client writes', async () => {
+    const db = env.authenticatedContext(ALICE_UID).firestore();
+    await assertFails(setDoc(doc(db, CHUNK_PATH), { items: [{ id: 1 }] }));
+  });
+});

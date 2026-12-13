@@ -6,3 +6,5 @@ export * from './circuitBreaker';
 export * from './ttlCache';
 export * from './hiscores/normalise';
 export * from './hiscores/client';
+export * from './resilientGet';
+export * from './pricesWiki/client';

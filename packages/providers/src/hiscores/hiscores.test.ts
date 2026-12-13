@@ -161,3 +161,17 @@ describe('Hiscores client', () => {
     expect(breaker.state).toBe('closed');
   });
 });
+
+describe('Hiscores client circuit breaker and schema drift', () => {
+  it('opens the circuit after repeated unrecognised responses', async () => {
+    const breaker = new CircuitBreaker({ failureThreshold: 2, cooldownMs: 60_000 });
+    const fetchImpl = vi.fn<FetchLike>().mockResolvedValue(respond(200, fixture('malformed.json')));
+    const client = clientWith(fetchImpl, breaker);
+
+    await expect(client.lookup('Broken Synth')).rejects.toMatchObject({ code: 'schemaChanged' });
+    await expect(client.lookup('Broken Synth')).rejects.toMatchObject({ code: 'schemaChanged' });
+    expect(breaker.state).toBe('open');
+    await expect(client.lookup('Broken Synth')).rejects.toMatchObject({ code: 'unavailable' });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+});

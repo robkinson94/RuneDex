@@ -1,0 +1,34 @@
+import { buildUserAgent, createPricesWikiClient } from '@runedex/providers';
+import { getFirestore } from 'firebase-admin/firestore';
+import { logger } from 'firebase-functions';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { APP_NAME, APP_VERSION, PROVIDER_CONTACT, REGION } from '../config';
+import { syncReferenceItems } from './sync';
+
+/** Daily refresh of item reference data (SPEC §6: reference data TTL 24 hours). */
+export const refreshReferenceItems = onSchedule(
+  {
+    schedule: 'every day 04:00',
+    timeZone: 'Europe/London',
+    region: REGION,
+    timeoutSeconds: 120,
+    memory: '512MiB',
+    maxInstances: 1,
+    concurrency: 1,
+    retryCount: 2,
+  },
+  async () => {
+    const result = await syncReferenceItems({
+      db: getFirestore(),
+      client: createPricesWikiClient({
+        userAgent: buildUserAgent({
+          appName: APP_NAME,
+          appVersion: APP_VERSION,
+          contact: PROVIDER_CONTACT.value(),
+        }),
+      }),
+      now: () => new Date(),
+    });
+    logger.info('refreshReferenceItems complete', { ...result });
+  },
+);

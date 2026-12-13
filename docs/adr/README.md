@@ -10,5 +10,6 @@ Check these before re-deciding anything. Each record states its status: Proposed
 | [ADR-004](ADR-004-character-identity.md) | Character identity | Proposed |
 | [ADR-005](ADR-005-hiscores-endpoint.md) | Hiscores endpoint | Accepted |
 | [ADR-006](ADR-006-sign-in-method.md) | Sign-in method for Phase 1 | Accepted |
+| [ADR-007](ADR-007-reference-data-storage.md) | Reference data storage and licensing | Accepted |
 
 New records use the next number and this shape: Status, Date, Context, Decision, Consequences, Verification still needed.

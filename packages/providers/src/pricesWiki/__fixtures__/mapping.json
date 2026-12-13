@@ -1,0 +1,32 @@
+[
+  {
+    "examine": "A synthetic test sword.",
+    "id": 9001,
+    "members": false,
+    "lowalch": 40,
+    "limit": 100,
+    "value": 100,
+    "highalch": 60,
+    "icon": "Synthetic sword.png",
+    "name": "Synthetic sword"
+  },
+  {
+    "examine": "A synthetic members-only shield.",
+    "id": 9002,
+    "members": true,
+    "lowalch": 400,
+    "limit": 8,
+    "value": 1000,
+    "highalch": 600,
+    "icon": "Synthetic shield.png",
+    "name": "Synthetic shield"
+  },
+  {
+    "examine": "Synthetic untradeable-style item with no alch or limit data.",
+    "id": 9000,
+    "members": true,
+    "value": 1,
+    "icon": "Synthetic token.png",
+    "name": "Synthetic token"
+  }
+]
