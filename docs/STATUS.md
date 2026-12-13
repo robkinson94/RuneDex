@@ -19,7 +19,6 @@ _Last updated: 13 December 2026_
 | 7 | Expo shell: sign-in, RSN entry, skills screen | **Done; boots on the iOS simulator (iPhone 17, iOS 26.5, Expo Go) to the sign-in screen**: email sign-in, auth-guarded routes, add character, skills grid with source, freshness, offline, stale, unranked, loading and error states, pull-to-refresh, rename on 404 |
 | 8 | RuneLite Stage 1 local spike | Not started (`integrations/runelite/README.md`) |
 | 9 | Setup docs and report | **Done** (`README.md`, this file) |
-
 | — | Dex search over cached reference data (SPEC §17) | **Done for items**, deployed: daily `refreshReferenceItems` (prices API v2 `/mapping`, 4,682 items) into versioned chunks (ADR-007); local search (exact, prefix, word, substring, item ID) with a members filter; item detail with wiki link and licence attribution. Monsters and quests are not covered yet |
 
 Remaining Phase 1 scope: the RuneLite spike, and iOS/Android internal builds.
