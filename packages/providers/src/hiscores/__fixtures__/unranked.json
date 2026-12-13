@@ -1,0 +1,200 @@
+{
+  "name": "Fresh Synth",
+  "skills": [
+    {
+      "id": 0,
+      "name": "Overall",
+      "rank": -1,
+      "level": 33,
+      "xp": 1277
+    },
+    {
+      "id": 1,
+      "name": "Attack",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 2,
+      "name": "Defence",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 3,
+      "name": "Strength",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 4,
+      "name": "Hitpoints",
+      "rank": 12991,
+      "level": 10,
+      "xp": 1277
+    },
+    {
+      "id": 5,
+      "name": "Ranged",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 6,
+      "name": "Prayer",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 7,
+      "name": "Magic",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 8,
+      "name": "Cooking",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 9,
+      "name": "Woodcutting",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 10,
+      "name": "Fletching",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 11,
+      "name": "Fishing",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 12,
+      "name": "Firemaking",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 13,
+      "name": "Crafting",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 14,
+      "name": "Smithing",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 15,
+      "name": "Mining",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 16,
+      "name": "Herblore",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 17,
+      "name": "Agility",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 18,
+      "name": "Thieving",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 19,
+      "name": "Slayer",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 20,
+      "name": "Farming",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 21,
+      "name": "Runecraft",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 22,
+      "name": "Hunter",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 23,
+      "name": "Construction",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    },
+    {
+      "id": 24,
+      "name": "Sailing",
+      "rank": -1,
+      "level": 1,
+      "xp": 0
+    }
+  ],
+  "activities": [
+    {
+      "id": 0,
+      "name": "Grid Points",
+      "rank": -1,
+      "score": -1
+    },
+    {
+      "id": 1,
+      "name": "League Points",
+      "rank": -1,
+      "score": -1
+    },
+    {
+      "id": 2,
+      "name": "Clue Scrolls (all)",
+      "rank": 120345,
+      "score": 42
+    }
+  ]
+}

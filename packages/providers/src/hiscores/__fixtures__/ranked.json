@@ -1,0 +1,200 @@
+{
+  "name": "Synthetic Hero",
+  "skills": [
+    {
+      "id": 0,
+      "name": "Overall",
+      "rank": 54321,
+      "level": 1821,
+      "xp": 68224578
+    },
+    {
+      "id": 1,
+      "name": "Attack",
+      "rank": 10000,
+      "level": 99,
+      "xp": 13034554
+    },
+    {
+      "id": 2,
+      "name": "Defence",
+      "rank": 10997,
+      "level": 70,
+      "xp": 737750
+    },
+    {
+      "id": 3,
+      "name": "Strength",
+      "rank": 11994,
+      "level": 85,
+      "xp": 3258717
+    },
+    {
+      "id": 4,
+      "name": "Hitpoints",
+      "rank": 12991,
+      "level": 90,
+      "xp": 5346455
+    },
+    {
+      "id": 5,
+      "name": "Ranged",
+      "rank": 13988,
+      "level": 88,
+      "xp": 4385899
+    },
+    {
+      "id": 6,
+      "name": "Prayer",
+      "rank": 14985,
+      "level": 52,
+      "xp": 123783
+    },
+    {
+      "id": 7,
+      "name": "Magic",
+      "rank": 15982,
+      "level": 94,
+      "xp": 7944737
+    },
+    {
+      "id": 8,
+      "name": "Cooking",
+      "rank": 16979,
+      "level": 99,
+      "xp": 13034554
+    },
+    {
+      "id": 9,
+      "name": "Woodcutting",
+      "rank": 17976,
+      "level": 75,
+      "xp": 1210544
+    },
+    {
+      "id": 10,
+      "name": "Fletching",
+      "rank": 18973,
+      "level": 80,
+      "xp": 1986191
+    },
+    {
+      "id": 11,
+      "name": "Fishing",
+      "rank": 19970,
+      "level": 81,
+      "xp": 2192941
+    },
+    {
+      "id": 12,
+      "name": "Firemaking",
+      "rank": 20967,
+      "level": 72,
+      "xp": 899380
+    },
+    {
+      "id": 13,
+      "name": "Crafting",
+      "rank": 21964,
+      "level": 70,
+      "xp": 737750
+    },
+    {
+      "id": 14,
+      "name": "Smithing",
+      "rank": 22961,
+      "level": 68,
+      "xp": 605155
+    },
+    {
+      "id": 15,
+      "name": "Mining",
+      "rank": 23958,
+      "level": 73,
+      "xp": 993018
+    },
+    {
+      "id": 16,
+      "name": "Herblore",
+      "rank": 24955,
+      "level": 78,
+      "xp": 1629323
+    },
+    {
+      "id": 17,
+      "name": "Agility",
+      "rank": 25952,
+      "level": 71,
+      "xp": 814568
+    },
+    {
+      "id": 18,
+      "name": "Thieving",
+      "rank": 26949,
+      "level": 65,
+      "xp": 449551
+    },
+    {
+      "id": 19,
+      "name": "Slayer",
+      "rank": 27946,
+      "level": 87,
+      "xp": 3972417
+    },
+    {
+      "id": 20,
+      "name": "Farming",
+      "rank": 28943,
+      "level": 83,
+      "xp": 2673237
+    },
+    {
+      "id": 21,
+      "name": "Runecraft",
+      "rank": 29940,
+      "level": 60,
+      "xp": 273865
+    },
+    {
+      "id": 22,
+      "name": "Hunter",
+      "rank": 30937,
+      "level": 77,
+      "xp": 1475704
+    },
+    {
+      "id": 23,
+      "name": "Construction",
+      "rank": 31934,
+      "level": 64,
+      "xp": 407138
+    },
+    {
+      "id": 24,
+      "name": "Sailing",
+      "rank": 32931,
+      "level": 40,
+      "xp": 37347
+    }
+  ],
+  "activities": [
+    {
+      "id": 0,
+      "name": "Grid Points",
+      "rank": -1,
+      "score": -1
+    },
+    {
+      "id": 1,
+      "name": "League Points",
+      "rank": -1,
+      "score": -1
+    },
+    {
+      "id": 2,
+      "name": "Clue Scrolls (all)",
+      "rank": 120345,
+      "score": 42
+    }
+  ]
+}

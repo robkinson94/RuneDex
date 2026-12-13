@@ -1,3 +1,5 @@
+import { defineBoolean, defineString } from 'firebase-functions/params';
+
 /** All functions run in London (SPEC §4). */
 export const REGION = 'europe-west2';
 
@@ -8,3 +10,20 @@ export const REGION = 'europe-west2';
 export const DEFAULT_TIMEOUT_SECONDS = 30;
 export const DEFAULT_MAX_INSTANCES = 5;
 export const DEFAULT_CONCURRENCY = 40;
+
+/** Contact details for provider User-Agents (SPEC §6). Set per project in functions/.env.<alias>. */
+export const PROVIDER_CONTACT = defineString('PROVIDER_CONTACT', {
+  description: 'Contact URL or address included in the User-Agent sent to external providers',
+});
+
+/** App Check enforcement is config-driven until ADR-003 is resolved (SPEC §14). */
+export const ENFORCE_APP_CHECK = defineBoolean('ENFORCE_APP_CHECK', { default: false });
+
+export const APP_NAME = 'RuneDex';
+export const APP_VERSION = '0.1.0';
+
+/** Free tier allows one character (SPEC §2). Pro limits arrive with entitlements. */
+export const FREE_CHARACTER_LIMIT = 1;
+
+/** Per-uid Hiscores import limit: generous for people, tight for scripts. */
+export const IMPORT_HISCORES_RATE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };

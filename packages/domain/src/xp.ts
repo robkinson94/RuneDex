@@ -38,3 +38,31 @@ export function levelForXp(xp: number): number {
   }
   return level;
 }
+
+export interface LevelProgress {
+  level: number;
+  /** XP at the start of the current level. */
+  levelStartXp: number;
+  /** XP needed for the next level, or null at 99. */
+  nextLevelXp: number | null;
+  /** XP remaining to the next level, or null at 99. */
+  xpToNextLevel: number | null;
+  /** 0–1 progress through the current level; 1 at 99. */
+  fraction: number;
+}
+
+export function levelProgress(xp: number): LevelProgress {
+  const level = levelForXp(xp);
+  const levelStartXp = xpForLevel(level);
+  if (level === MAX_LEVEL) {
+    return { level, levelStartXp, nextLevelXp: null, xpToNextLevel: null, fraction: 1 };
+  }
+  const nextLevelXp = xpForLevel(level + 1);
+  return {
+    level,
+    levelStartXp,
+    nextLevelXp,
+    xpToNextLevel: nextLevelXp - xp,
+    fraction: (xp - levelStartXp) / (nextLevelXp - levelStartXp),
+  };
+}

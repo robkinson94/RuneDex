@@ -4,76 +4,101 @@ _Last updated: 13 December 2026_
 
 ## Current phase
 
-**Phase 1 — foundations and public-data MVP** (SPEC §17). Phase 0 permission requests should run in parallel; none have been sent yet (see `docs/policy-review.md`).
+**Phase 1 — foundations and public-data MVP** (SPEC §17). The Hiscores vertical slice is built and tested end to end against emulators. Phase 0 permission requests have not been sent yet (see `docs/policy-review.md`).
 
 ## SPEC §18 first implementation task
 
 | # | Step | Status |
 |---|---|---|
 | 1 | Monorepo skeleton, STATUS, `.env.example`, npm scripts | **Done** |
-| 2 | ADR-001 to ADR-005 as Proposed | **Done** (`docs/adr/`) |
-| 3 | `packages/contracts` shared schemas | **Started**: protocol versions and `accountHash` (Java long as decimal string). Telemetry, character, Hiscores result and provider metadata still to do |
-| 4 | Emulator config, deny-by-default rules, isolation tests, fixtures | **Done (baseline)**: owner-read-only rules, no client writes, 10 rules tests. Rules will widen per slice |
-| 5 | Hiscores adapter with fixtures | Not started. `packages/providers` has only the User-Agent builder |
-| 6 | `importHiscores` callable | Not started. Functions has global options only (region, timeout, max instances, concurrency) |
-| 7 | Expo shell: sign-in, RSN entry, skills screen | **Shell only**: Expo Router with five tabs (Home, Character, Dex, Progress, Companion), theme tokens, honest empty states. No Firebase, auth or data yet |
+| 2 | ADR-001 to ADR-005 | **Done**. ADR-002 and ADR-005 Accepted on verified evidence; ADR-006 (sign-in) added |
+| 3 | `packages/contracts` shared schemas | **Done for Phase 1**: account hash, skills, RSN, Hiscores raw and normalised, provider metadata, typed error codes, character and state, `importHiscores` request/response. Telemetry schema is Phase 2 |
+| 4 | Emulator config, deny-by-default rules, isolation tests, fixtures | **Done**: owner-read-only rules, no client writes, 10 rules tests; deployed to dev |
+| 5 | Hiscores adapter with fixtures | **Done**: JSON endpoint, name-based mapping, retry with jitter, circuit breaker, 15-minute cache, synthetic fixtures (ranked, unranked, 404, malformed) |
+| 6 | `importHiscores` callable | **Done, not deployed**: Auth required, Zod-validated, per-uid rate limit, character limit, rename history, config-driven App Check; 10 emulator tests and an emulator smoke test over HTTP |
+| 7 | Expo shell: sign-in, RSN entry, skills screen | **Done, not run on a device**: email sign-in, auth-guarded routes, add character, skills grid with source, freshness, offline, stale, unranked, loading and error states, pull-to-refresh, rename on 404 |
 | 8 | RuneLite Stage 1 local spike | Not started (`integrations/runelite/README.md`) |
-| 9 | Setup docs and report | **Done** for scaffolding (`README.md`) |
+| 9 | Setup docs and report | **Done** (`README.md`, this file) |
+
+Remaining Phase 1 scope after this: Dex search over cached reference data, the RuneLite spike, and iOS/Android internal builds.
+
+## Environments
+
+| Environment | Firebase project | State |
+|---|---|---|
+| dev | `runedex-4ac63` (alias `dev` and `default` in `.firebaserc`) | Blaze plan. Firestore `(default)` in **europe-west2** with delete protection. Rules, indexes and the `rateLimits.expiresAt` TTL policy deployed. Web app "RuneDex Mobile" registered; its config is in the gitignored `apps/mobile/.env.local`. Firestore, Identity Toolkit and Secret Manager APIs enabled. A £25/month budget alert already exists (created by Firebase). **Auth not yet initialised** (see blockers). No functions deployed |
+| staging | — | Not created |
+| prod | — | Not created |
+| local | `demo-runedex` | Emulators only; cannot reach real services |
+
+**EAS:** project `@robkinson94/runedex` (ID `d14c4a56-4deb-4daa-9eb8-1372ae974a63`), linked in `app.json`. `eas init` uploaded the placeholder Expo icon to the project page. No builds yet.
 
 ## Verified toolchain (13 December 2026)
 
-Versions were taken from the npm registry and from `create-expo-app`, not assumed.
-
 | Tool | Version | Note |
 |---|---|---|
-| Node.js | 22.14 (local) | Vitest 5 needs ≥ 22.12. Functions runtime set to Node 22 |
+| Node.js | 22.14 (local) | Vitest 5 needs ≥ 22.12. Functions runtime is Node 22 |
 | Expo SDK | 58 (`expo ~58.1.3`, RN 0.88.2, React 19.3.0) | `npx expo install --check` and `expo-doctor` (20/20) pass |
-| TypeScript | ~6.0.3 | Not 7.x: typescript-eslint 8.75 supports `<6.1.0`, and Expo SDK 58 pins ~6.0.3 |
-| ESLint | 9.39 | Not 10.x: `eslint-config-expo` depends on `eslint-plugin-react`/`-import`, which do not yet support ESLint 10 |
-| Zod | 4.x | Refinements still run after a failed check; guard before parsing (see `accountHash.ts`) |
-| Vitest | 5.1 | Packages, functions and rules tests |
-| Jest / jest-expo | 30 / 58 | Mobile; jest-expo 58 requires Jest 30. RNTL 14 (`render` is awaited) |
-| firebase-functions / firebase-admin | 7.4 / 14.6 | |
+| TypeScript | ~6.0.3 | Not 7.x: typescript-eslint 8.75 supports `<6.1.0`; Expo SDK 58 pins ~6.0.3 |
+| ESLint | 9.39 | Not 10.x: `eslint-config-expo`'s plugins do not support ESLint 10 yet. Its React Compiler rules are on and enforced |
+| Zod | 4.6 | Refinements still run after a failed check; guard before parsing (see `accountHash.ts`) |
+| Firebase JS SDK | 13.5 (`@firebase/auth` 1.13.12) | React Native persistence verified in the bundle (ADR-002) |
+| firebase-functions / firebase-admin | 7.4 / 14.6 | `enforceAppCheck` accepts a boolean param (ADR-003) |
 | firebase-tools | 15.39 | Warns that Java < 25 will be dropped in v16; local JDK is 21 |
+| Jest / jest-expo / RNTL | 30 / 58 / 14 | `render` and events are awaited |
 
-## Decisions and assumptions made during scaffolding
+## Decisions and assumptions
 
-- **Single React copy.** npm hoisted React 19.3.1 beside the app's 19.3.0. Expo documents duplicate React as a runtime error in monorepos, so the root `package.json` pins `react` and `react-dom` to 19.3.0 with `overrides`. Update these when upgrading the Expo SDK.
-- **Workspace packages ship TypeScript source** (`exports` points at `src/index.ts`). Metro, Vitest and `tsc` (Bundler resolution) consume it directly with no build step.
-- **Functions are bundled with esbuild** (`functions/build.mjs`) so `@runedex/*` code is inlined. Cloud Build cannot install npm workspace packages, so they are `devDependencies` of `functions`. Not yet tested with a real deploy.
-- **Firebase config lives at the repo root** (`firebase.json`) because the CLI resolves `functions.source` relative to it; rules and indexes live in `firebase/`.
-- **Emulators use `demo-runedex`**, a demo project ID that cannot reach real services. There is no `.firebaserc` yet.
-- **Bundle IDs** `dev.robkinson94.runedex` (iOS and Android), following Rob's convention. Not registered anywhere.
-- **Template assets are placeholders.** The icon, splash and adaptive icon images are Expo's defaults and must be replaced with original RuneDex art before any build is distributed.
-- **System fonts for now.** No type pairing chosen yet; the type scale (1.25 ratio, 16pt base) is in `apps/mobile/src/theme/tokens.ts`.
-- **Lint guards conventions.** Dynamic imports are an error everywhere; hex colour literals are an error in mobile code outside `src/theme`.
-- `npm install` reports 18 audit advisories (17 moderate, 1 high) in transitive dependencies. Not yet triaged; `npm audit fix --force` would make breaking changes.
+- **Single React copy.** Root `package.json` pins `react` and `react-dom` to 19.3.0 with `overrides`, because npm had hoisted a second copy. Update these with the Expo SDK.
+- **Workspace packages ship TypeScript source** (`exports` → `src/index.ts`), consumed directly by Metro, Vitest and `tsc`.
+- **Functions are bundled with esbuild** (`functions/build.mjs`, about 760 KB) so `@runedex/*` is inlined. Cloud Build cannot install workspace packages, so they are `devDependencies` of `functions`.
+- **Functions global setup lives in `functions/src/setup.ts`, imported first**, and each function also sets `region` explicitly. ES module imports run before the importing module's body; with `setGlobalOptions` in `index.ts`, `importHiscores` registered in us-central1. A regression test (`functions/src/index.test.ts`) checks every export runs in europe-west2 on v2.
+- **Hiscores** (ADR-005): JSON endpoint mapped by name; unranked values are `null`, never shown as level 1.
+- **`importHiscores` behaviour:** importing a name you already track refreshes that character (matched by normalised name); a different name beyond the free limit (1) returns `CHARACTER_LIMIT_REACHED`. With `characterId` it refreshes or renames, keeping the last 10 names. Paired characters cannot be renamed through Hiscores and never have their state overwritten by Hiscores. Rate limit: 10 per uid per 10 minutes, in the server-only `rateLimits` collection with TTL cleanup. Logs carry uid, characterId and outcome, never the RSN.
+- **Sign-in** (ADR-006, Proposed): email and password for Phase 1.
+- **Stale threshold:** Hiscores data older than 24 hours shows a "more than a day old" notice. Offline is shown when Firestore serves the snapshot from cache.
+- **Firestore types in the app:** documents are converted (Timestamps to ISO strings) and validated with the `@runedex/contracts` Zod schemas before reaching screens.
+- **Provider User-Agent contact** is the `PROVIDER_CONTACT` param in `functions/.env.<alias>` (gitignored; see `functions/.env.example`). `functions/.env.local` (emulator only) uses a non-contact placeholder.
+- **Bundle IDs** `dev.robkinson94.runedex`. Not registered with Apple or Google yet.
+- **Placeholder art.** The icon, splash and adaptive icons are Expo defaults and must be replaced with original RuneDex art before distribution.
+- **System fonts for now**; type scale in `apps/mobile/src/theme/tokens.ts`.
+- `npm install` reports audit advisories in transitive dependencies (not yet triaged).
+
+## Incident log
+
+- 13 December 2026: the two ADR-005 probe requests to the Jagex Hiscores sent Rob's personal email address in the User-Agent. Nothing was stored. Provider contact is now a config value Rob chooses.
 
 ## Blockers and items needing Rob
 
-- **Firebase projects** (dev, staging, prod) do not exist yet. Functions need the Blaze plan, which means billing: needs Rob's approval.
-- **EAS**: `eas init` has not been run (needs Rob's Expo account). `eas.json` defines development, preview and production profiles only.
-- **Phase 0 questions** (SPEC §3) have not been sent.
-- **Java 25** recommended for future firebase-tools releases.
+1. **Enable Email/Password sign-in** in the Firebase console (Authentication → Get started → Email/Password) for `runedex-4ac63`. Done through the console, this keeps standard Firebase Auth; the Admin API route would upgrade to Identity Platform irreversibly, so it was not used.
+2. **Choose the provider contact** for the User-Agent sent to Jagex and the Wiki (for example a project email or the repository URL). It goes in `functions/.env.dev` as `PROVIDER_CONTACT`. `importHiscores` is not deployed until this is set.
+3. **Confirm ADR-006** (email and password for the beta).
+4. **Phase 0 questions** (SPEC §3) have not been sent.
+5. **Staging and prod** Firebase projects do not exist yet.
+6. **Java 25** recommended for future firebase-tools releases.
 
 ## Next steps
 
-1. ADR-005: check whether `index_lite.json` exists and is stable; capture synthetic fixtures for ranked, unranked, 404 and malformed responses.
-2. `packages/contracts`: telemetry (discriminated by `kind`), character, Hiscores result, provider metadata.
-3. `packages/providers`: Hiscores adapter with timeout, backoff with jitter, circuit breaker and fixture tests.
-4. `importHiscores` callable: Auth required, per-uid rate limit, config-driven App Check flag; emulator tests.
-5. Mobile: Firebase JS SDK with React Native Auth persistence (verify the current API for ADR-002), sign-in, RSN entry, skills screen with source, timestamp and stale states.
-6. RuneLite Stage 1 spike from the official template.
+1. Once items 1 and 2 are done: deploy `importHiscores` to dev (`npx firebase deploy --only functions --project dev`) and try the app against dev with `npm run mobile`.
+2. Dex search over cached reference data (Wiki adapter; Wiki content stays free-tier until Phase 0 question 3 is answered).
+3. RuneLite Stage 1 spike from the official template.
+4. EAS development build for iOS and Android internal testing (Phase 1 exit criterion).
 
-## Commands run for the scaffolding slice (13 December 2026)
+## Running locally against emulators
+
+1. Set `EXPO_PUBLIC_USE_FIREBASE_EMULATORS=true` in `apps/mobile/.env.local`.
+2. `npm run emulators` (builds functions, starts Auth, Firestore and Functions, plus the emulator UI on port 4000).
+3. `npm run mobile`. The app connects to the emulators on the Metro host. Note that the Functions emulator calls the real Hiscores.
+
+## Commands run (13 December 2026, Hiscores slice)
 
 | Command | Result |
 |---|---|
-| `npm install` | OK |
-| `npm run lint` | Pass (root and mobile) |
+| `npm run format:check` | Pass |
+| `npm run lint` | Pass (root and mobile, including React Compiler rules) |
 | `npm run typecheck` | Pass (firebase tests, contracts, domain, providers, functions, mobile) |
-| `npm test` | Pass: contracts 18, domain 23, providers 2, mobile 1; functions has no tests yet |
-| `npm run test:emulators` | Pass: 10 rules tests on the Firestore emulator |
-| `npx expo install --check` | Dependencies are up to date |
-| `npx expo-doctor` | 20/20 checks passed |
-| `npx expo export --platform ios` | Bundles successfully (to a scratch directory, not the repo) |
+| `npm test` | Pass: contracts 36, domain 25, providers 24, functions 1, mobile 14 |
+| `npm run test:emulators` | Pass: 20 (10 rules, 10 `importHiscores` handler) |
+| Functions emulator smoke test (HTTP callable) | Function registers in europe-west2; unauthenticated → 401 `UNAUTHENTICATED`; invalid or extra fields → 400 `INVALID_ARGUMENT` |
+| `npx expo export --platform ios` (unminified) | Bundles; React Native Auth persistence included |
+| `firebase deploy --only firestore:rules,firestore:indexes --project dev` | Deployed |
