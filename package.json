@@ -1,0 +1,45 @@
+{
+  "name": "runedex",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RuneDex — a second-screen companion for Old School RuneScape players.",
+  "author": "Apexcraft / Rob Kinson",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "functions"
+  ],
+  "scripts": {
+    "lint": "eslint . && npm run lint --workspace @runedex/mobile",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p firebase/tsconfig.json && npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:emulators": "npm run build --workspace @runedex/functions && firebase emulators:exec --only firestore --project demo-runedex \"vitest run --config firebase/vitest.config.ts\"",
+    "emulators": "npm run build --workspace @runedex/functions && firebase emulators:start --project demo-runedex",
+    "mobile": "npm run start --workspace @runedex/mobile"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^22.19.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "firebase": "^13.5.0",
+    "firebase-tools": "^15.39.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

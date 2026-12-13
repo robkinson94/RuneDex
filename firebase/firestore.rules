@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Default deny (SPEC §14). Clients may only read their own user tree.
+// All writes go through Functions until specific client-writable fields are reviewed.
+// Server-only collections (entitlements, usage, accountKeys, internalDevices, pairingCodes,
+// webhookEvents) are deliberately unmatched, so the default deny applies.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid}/{document=**} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+  }
+}

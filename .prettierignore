@@ -1,0 +1,10 @@
+node_modules
+package-lock.json
+**/lib
+**/dist
+**/.expo
+**/coverage
+integrations/runelite
+firebase/*.log
+CLAUDE.md
+docs/**/*.md
