@@ -41,5 +41,10 @@ tasks.register('run', JavaExec) {
 	mainClass = pluginMainClass
 
 	jvmArgs "-ea"
+	// RuneLite's macOS full-screen adapter extends com.apple.eawt.FullScreenAdapter, which
+	// Java 17+ blocks without this export (IllegalAccessError at startup otherwise).
+	if (org.gradle.internal.os.OperatingSystem.current().isMacOsX()) {
+		jvmArgs "--add-exports", "java.desktop/com.apple.eawt=ALL-UNNAMED"
+	}
 	args "--developer-mode", "--debug"
 }
