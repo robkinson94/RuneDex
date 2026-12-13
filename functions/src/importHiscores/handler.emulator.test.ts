@@ -40,9 +40,8 @@ function fakeHiscores(): HiscoresClient & { lookup: ReturnType<typeof vi.fn> } {
       if (rsn.toLowerCase().startsWith('missing')) {
         throw new ProviderError('notFound', 'not found');
       }
-      // The Hiscores return the canonical display name; simulate title-casing.
-      const canonical = rsn.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-      return { snapshot: snapshotFor(canonical), cached: false };
+      // The Hiscores echo the requested name (verified on the live endpoint).
+      return { snapshot: snapshotFor(rsn), cached: false };
     }),
   };
 }
@@ -92,7 +91,7 @@ describe('importHiscores handler (emulator)', () => {
   });
 
   it('creates the first character with state and selects it', async () => {
-    const result = await handleImportHiscores(deps, ALICE, { rsn: 'synth hero' });
+    const result = await handleImportHiscores(deps, ALICE, { rsn: 'Synth Hero' });
     expect(result).toMatchObject({ rsn: 'Synth Hero', cached: false });
 
     const db = getFirestore();

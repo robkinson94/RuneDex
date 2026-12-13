@@ -4,7 +4,7 @@ _Last updated: 13 December 2026_
 
 ## Current phase
 
-**Phase 1 — foundations and public-data MVP** (SPEC §17). The Hiscores vertical slice is built and tested end to end against emulators. Phase 0 permission requests have not been sent yet (see `docs/policy-review.md`).
+**Phase 1 — foundations and public-data MVP** (SPEC §17). The Hiscores vertical slice is deployed to dev, verified live over HTTP, and the app boots on the iOS simulator against dev. Phase 0 permission requests have not been sent yet (see `docs/policy-review.md`).
 
 ## SPEC §18 first implementation task
 
@@ -15,8 +15,8 @@ _Last updated: 13 December 2026_
 | 3 | `packages/contracts` shared schemas | **Done for Phase 1**: account hash, skills, RSN, Hiscores raw and normalised, provider metadata, typed error codes, character and state, `importHiscores` request/response. Telemetry schema is Phase 2 |
 | 4 | Emulator config, deny-by-default rules, isolation tests, fixtures | **Done**: owner-read-only rules, no client writes, 10 rules tests; deployed to dev |
 | 5 | Hiscores adapter with fixtures | **Done**: JSON endpoint, name-based mapping, retry with jitter, circuit breaker, 15-minute cache, synthetic fixtures (ranked, unranked, 404, malformed) |
-| 6 | `importHiscores` callable | **Done, not deployed**: Auth required, Zod-validated, per-uid rate limit, character limit, rename history, config-driven App Check; 10 emulator tests and an emulator smoke test over HTTP |
-| 7 | Expo shell: sign-in, RSN entry, skills screen | **Done, not run on a device**: email sign-in, auth-guarded routes, add character, skills grid with source, freshness, offline, stale, unranked, loading and error states, pull-to-refresh, rename on 404 |
+| 6 | `importHiscores` callable | **Done, deployed to dev**: Auth required, Zod-validated, per-uid rate limit, character limit, rename history, config-driven App Check; 10 emulator tests and an emulator smoke test over HTTP |
+| 7 | Expo shell: sign-in, RSN entry, skills screen | **Done; boots on the iOS simulator (iPhone 17, iOS 26.5, Expo Go) to the sign-in screen**: email sign-in, auth-guarded routes, add character, skills grid with source, freshness, offline, stale, unranked, loading and error states, pull-to-refresh, rename on 404 |
 | 8 | RuneLite Stage 1 local spike | Not started (`integrations/runelite/README.md`) |
 | 9 | Setup docs and report | **Done** (`README.md`, this file) |
 
@@ -26,7 +26,7 @@ Remaining Phase 1 scope after this: Dex search over cached reference data, the R
 
 | Environment | Firebase project | State |
 |---|---|---|
-| dev | `runedex-4ac63` (alias `dev` and `default` in `.firebaserc`) | Blaze plan. Firestore `(default)` in **europe-west2** with delete protection. Rules, indexes and the `rateLimits.expiresAt` TTL policy deployed. Web app "RuneDex Mobile" registered; its config is in the gitignored `apps/mobile/.env.local`. Firestore, Identity Toolkit and Secret Manager APIs enabled. A £25/month budget alert already exists (created by Firebase). **Auth not yet initialised** (see blockers). No functions deployed |
+| dev | `runedex-4ac63` (alias `dev` and `default` in `.firebaserc`) | Blaze plan. Firestore `(default)` in **europe-west2** with delete protection. Rules, indexes and the `rateLimits.expiresAt` TTL policy deployed. Web app "RuneDex Mobile" registered; its config is in the gitignored `apps/mobile/.env.local`. Firestore, Identity Toolkit and Secret Manager APIs enabled. A £25/month budget alert already exists (created by Firebase). Auth: Email/Password, Google and Apple enabled (standard Firebase Auth). `importHiscores` deployed in europe-west2 with `PROVIDER_CONTACT` = the GitHub repo URL; Artifact Registry cleanup policy keeps 7 days of images |
 | staging | — | Not created |
 | prod | — | Not created |
 | local | `demo-runedex` | Emulators only; cannot reach real services |
@@ -51,9 +51,9 @@ Remaining Phase 1 scope after this: Dex search over cached reference data, the R
 
 - **Single React copy.** Root `package.json` pins `react` and `react-dom` to 19.3.0 with `overrides`, because npm had hoisted a second copy. Update these with the Expo SDK.
 - **Workspace packages ship TypeScript source** (`exports` → `src/index.ts`), consumed directly by Metro, Vitest and `tsc`.
-- **Functions are bundled with esbuild** (`functions/build.mjs`, about 760 KB) so `@runedex/*` is inlined. Cloud Build cannot install workspace packages, so they are `devDependencies` of `functions`.
+- **Functions deploy from a generated directory.** `functions/build.mjs` writes `functions/deploy/` (gitignored) with the esbuild bundle (about 760 KB, `@runedex/*` inlined), a `package.json` listing only runtime dependencies pinned to the lockfile versions, and the `.env` files. `firebase.json` points `source` at it. The first deploy from `functions/` failed because Cloud Build installs `devDependencies` and cannot resolve workspace packages.
 - **Functions global setup lives in `functions/src/setup.ts`, imported first**, and each function also sets `region` explicitly. ES module imports run before the importing module's body; with `setGlobalOptions` in `index.ts`, `importHiscores` registered in us-central1. A regression test (`functions/src/index.test.ts`) checks every export runs in europe-west2 on v2.
-- **Hiscores** (ADR-005): JSON endpoint mapped by name; unranked values are `null`, never shown as level 1.
+- **Hiscores** (ADR-005): JSON endpoint mapped by name; unranked values are `null`, never shown as level 1. The `name` field echoes the requested spelling (found on the live test), so the app shows names as users type them.
 - **`importHiscores` behaviour:** importing a name you already track refreshes that character (matched by normalised name); a different name beyond the free limit (1) returns `CHARACTER_LIMIT_REACHED`. With `characterId` it refreshes or renames, keeping the last 10 names. Paired characters cannot be renamed through Hiscores and never have their state overwritten by Hiscores. Rate limit: 10 per uid per 10 minutes, in the server-only `rateLimits` collection with TTL cleanup. Logs carry uid, characterId and outcome, never the RSN.
 - **Sign-in** (ADR-006, Proposed): email and password for Phase 1.
 - **Stale threshold:** Hiscores data older than 24 hours shows a "more than a day old" notice. Offline is shown when Firestore serves the snapshot from cache.
@@ -70,19 +70,18 @@ Remaining Phase 1 scope after this: Dex search over cached reference data, the R
 
 ## Blockers and items needing Rob
 
-1. **Enable Email/Password sign-in** in the Firebase console (Authentication → Get started → Email/Password) for `runedex-4ac63`. Done through the console, this keeps standard Firebase Auth; the Admin API route would upgrade to Identity Platform irreversibly, so it was not used.
-2. **Choose the provider contact** for the User-Agent sent to Jagex and the Wiki (for example a project email or the repository URL). It goes in `functions/.env.dev` as `PROVIDER_CONTACT`. `importHiscores` is not deployed until this is set.
-3. **Confirm ADR-006** (email and password for the beta).
-4. **Phase 0 questions** (SPEC §3) have not been sent.
-5. **Staging and prod** Firebase projects do not exist yet.
-6. **Java 25** recommended for future firebase-tools releases.
+1. **Leftover test data on dev.** The live smoke test created Auth user `rQAMVLfc7fN6MY2anBEjH8Iim712` (smoke-…@example.com), its `users/rQAMVLfc7fN6MY2anBEjH8Iim712` tree (one character, "lynx titan") and `rateLimits/importHiscores_rQAMVLfc7fN6MY2anBEjH8Iim712`. Deleting them was blocked by the session's permission settings; remove them in the Firebase console or allow the deletion.
+2. **Google and Apple sign-in** are enabled in Firebase but not built into the app (needs a development build).
+3. **Phase 0 questions** (SPEC §3) have not been sent.
+4. **Staging and prod** Firebase projects do not exist yet.
+5. **Java 25** recommended for future firebase-tools releases.
 
 ## Next steps
 
-1. Once items 1 and 2 are done: deploy `importHiscores` to dev (`npx firebase deploy --only functions --project dev`) and try the app against dev with `npm run mobile`.
+1. Rob tries the full flow on the simulator: create account, add character, refresh, sign out.
 2. Dex search over cached reference data (Wiki adapter; Wiki content stays free-tier until Phase 0 question 3 is answered).
 3. RuneLite Stage 1 spike from the official template.
-4. EAS development build for iOS and Android internal testing (Phase 1 exit criterion).
+4. EAS development build (also needed for Google and Apple sign-in) for iOS and Android internal testing (Phase 1 exit criterion).
 
 ## Running locally against emulators
 
@@ -102,3 +101,6 @@ Remaining Phase 1 scope after this: Dex search over cached reference data, the R
 | Functions emulator smoke test (HTTP callable) | Function registers in europe-west2; unauthenticated → 401 `UNAUTHENTICATED`; invalid or extra fields → 400 `INVALID_ARGUMENT` |
 | `npx expo export --platform ios` (unminified) | Bundles; React Native Auth persistence included |
 | `firebase deploy --only firestore:rules,firestore:indexes --project dev` | Deployed |
+| `firebase deploy --only functions --project dev` | First attempt failed (Cloud Build could not install workspace packages); after moving to `functions/deploy`, deployed |
+| Live dev test over HTTP | Unauthenticated 401; import 200 (1.6 s); repeat served from cache (234 ms) with the same character; unknown name 404 `PLAYER_NOT_FOUND`; Firestore state correct (24 skills, unranked Sailing stored as null) |
+| `npx expo start --ios` | Bundled 1,830 modules; app opens on the sign-in screen with no runtime warnings |

@@ -10,7 +10,7 @@ Jagex publishes OSRS Hiscores at `index_lite.ws` (positional CSV) and, it turns 
 - `GET https://secure.runescape.com/m=hiscore_oldschool/index_lite.json?player=NAME` returns `200 application/json`:
   `{ name, skills: [{ id, name, rank, level, xp }], activities: [{ id, name, rank, score }] }`.
 - 25 skill entries (Overall plus 24 skills, including **Sailing**) and 92 activities; `id` is contiguous from 0.
-- `name` is the canonical display name (capitalisation and spacing as Jagex stores it).
+- `name` echoes the requested spelling and capitalisation; it is **not** a canonical display name (confirmed on the live dev deployment: requesting `lynx titan` returns `"name": "lynx titan"`). RuneDex therefore shows the name as the user typed it.
 - Unranked skills: `rank: -1` with placeholder `level: 1, xp: 0`. Unranked activities: `rank: -1, score: -1`.
 - Overall XP can exceed 2³¹ (it was 4.6 billion), which is still within JavaScript's safe integer range.
 - Unknown player: `404` with an HTML body. The CSV endpoint has the same row count (117) and also returns 404.

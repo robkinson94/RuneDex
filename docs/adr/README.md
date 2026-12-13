@@ -9,6 +9,6 @@ Check these before re-deciding anything. Each record states its status: Proposed
 | [ADR-003](ADR-003-app-check-on-mobile.md) | App Check on mobile | Open |
 | [ADR-004](ADR-004-character-identity.md) | Character identity | Proposed |
 | [ADR-005](ADR-005-hiscores-endpoint.md) | Hiscores endpoint | Accepted |
-| [ADR-006](ADR-006-sign-in-method.md) | Sign-in method for Phase 1 | Proposed |
+| [ADR-006](ADR-006-sign-in-method.md) | Sign-in method for Phase 1 | Accepted |
 
 New records use the next number and this shape: Status, Date, Context, Decision, Consequences, Verification still needed.

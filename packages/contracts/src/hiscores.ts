@@ -50,7 +50,10 @@ export const hiscoresOverallSchema = z.object({
 export type HiscoresOverall = z.infer<typeof hiscoresOverallSchema>;
 
 export const hiscoresSnapshotSchema = z.object({
-  /** Display name exactly as the Hiscores returned it. */
+  /**
+   * Name as returned by the Hiscores. Verified 13 December 2026: this echoes the requested
+   * spelling and capitalisation; it is not Jagex's canonical display name.
+   */
   rsn: z.string().min(1),
   overall: hiscoresOverallSchema,
   skills: z.record(skillKeySchema, hiscoresSkillSchema),

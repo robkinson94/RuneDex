@@ -5,7 +5,7 @@
   "description": "RuneDex Firebase Functions v2 (europe-west2).",
   "author": "Apexcraft / Rob Kinson",
   "license": "UNLICENSED",
-  "main": "lib/index.js",
+  "main": "deploy/index.js",
   "engines": {
     "node": "22"
   },

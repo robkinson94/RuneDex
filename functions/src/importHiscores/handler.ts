@@ -132,7 +132,7 @@ export async function handleImportHiscores(
 
   const { snapshot, cached } = await lookupOrThrow(deps.hiscores, request.rsn);
   const observedAt = Timestamp.fromDate(new Date(snapshot.fetchedAt));
-  const canonicalKey = normaliseRsn(snapshot.rsn);
+  const rsnKey = normaliseRsn(snapshot.rsn);
 
   const characterId = await db.runTransaction(async (transaction) => {
     const userRef = db.doc(`users/${uid}`);
@@ -141,7 +141,7 @@ export async function handleImportHiscores(
 
     if (existing) {
       characterRef = existing.ref;
-      const renamed = existing.rsnKey !== canonicalKey;
+      const renamed = existing.rsnKey !== rsnKey;
       const rsnHistory = renamed
         ? [{ rsn: existing.rsn, changedAt: observedAt }, ...existing.rsnHistory].slice(
             0,
@@ -150,7 +150,7 @@ export async function handleImportHiscores(
         : existing.rsnHistory;
       transaction.update(characterRef, {
         rsn: snapshot.rsn,
-        rsnKey: canonicalKey,
+        rsnKey: rsnKey,
         rsnHistory,
         accountType: request.accountType,
         lastSyncAt: observedAt,
@@ -165,7 +165,7 @@ export async function handleImportHiscores(
       characterRef = db.collection(`users/${uid}/characters`).doc();
       transaction.set(characterRef, {
         rsn: snapshot.rsn,
-        rsnKey: canonicalKey,
+        rsnKey: rsnKey,
         rsnHistory: [],
         accountKey: null,
         accountType: request.accountType,

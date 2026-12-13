@@ -1,6 +1,6 @@
 # ADR-006: Sign-in method for Phase 1
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 13 December 2026
 
 ## Context
@@ -15,6 +15,7 @@ Sign in with Apple and Google are added together later, in a development build, 
 - Email/Password must be enabled in the Firebase console for each project.
 - Enabling Auth through the Admin API would upgrade the project to Identity Platform, which changes billing and cannot be undone. That has not been done.
 
-## Verification still needed
-- [ ] Rob confirms email and password is acceptable for the beta.
-- [ ] Email/Password provider enabled on the dev project.
+## Verification
+- [x] Rob confirmed email and password for the beta (13 December 2026).
+- [x] Email/Password enabled on `runedex-4ac63` (standard Firebase Auth, not Identity Platform).
+- [x] Google and Apple providers enabled in the console; not implemented in the app yet.

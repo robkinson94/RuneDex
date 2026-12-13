@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/lib/**',
+      'functions/deploy/**',
       '**/dist/**',
       '**/coverage/**',
       'apps/mobile/**',

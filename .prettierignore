@@ -8,3 +8,5 @@ integrations/runelite
 firebase/*.log
 CLAUDE.md
 docs/**/*.md
+functions/deploy
+apps/mobile/expo-env.d.ts

@@ -157,6 +157,6 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 # RuneDex build output
-functions/lib/
+functions/deploy/
 firestore-debug.log
 ui-debug.log
