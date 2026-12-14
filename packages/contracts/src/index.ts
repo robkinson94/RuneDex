@@ -11,3 +11,4 @@ export * from './reference';
 export * from './telemetry';
 export * from './pairing';
 export * from './goals';
+export * from './skillActions';

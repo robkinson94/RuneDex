@@ -8,3 +8,4 @@ export * from './hiscores/normalise';
 export * from './hiscores/client';
 export * from './resilientGet';
 export * from './pricesWiki/client';
+export * from './wiki/skillCalc';
