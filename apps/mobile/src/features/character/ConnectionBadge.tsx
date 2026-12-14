@@ -26,14 +26,16 @@ export function ConnectionBadge({ connection, freshnessLabel }: ConnectionBadgeP
     <View
       accessible
       accessibilityLabel={`${LABELS[connection]}. ${freshnessLabel}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}
+      style={{ gap: theme.spacing.xxs }}
     >
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-      <Text style={[theme.typography.caption, { color: colours.textPrimary }]}>
-        {LABELS[connection]}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
+        <Text style={[theme.typography.caption, { color: colours.textPrimary }]}>
+          {LABELS[connection]}
+        </Text>
+      </View>
       <Text style={[theme.typography.caption, { color: colours.textSecondary }]}>
-        · {freshnessLabel}
+        {freshnessLabel}
       </Text>
     </View>
   );

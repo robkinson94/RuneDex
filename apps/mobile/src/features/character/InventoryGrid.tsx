@@ -64,8 +64,11 @@ export function InventoryGrid({ slots, itemsById }: InventoryGridProps) {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  // Four per row: the basis leaves room for the gaps and flexGrow fills the rest exactly
+  // (28 slots = 7 full rows, so every cell ends up the same width).
   cell: {
-    width: '23.8%',
+    flexBasis: '22%',
+    flexGrow: 1,
     aspectRatio: 1,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'space-between',
