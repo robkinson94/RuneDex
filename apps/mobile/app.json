@@ -10,7 +10,10 @@
     "backgroundColor": "#14100C",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "dev.robkinson94.runedex"
+      "bundleIdentifier": "dev.robkinson94.runedex",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "dev.robkinson94.runedex",
