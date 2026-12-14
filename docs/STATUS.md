@@ -37,12 +37,19 @@ Phase 1 is not formally closed (EAS internal builds outstanding), but the SPEC ย
 | Live test (Rob) | Paired, logged in, snapshot and continuous skill updates received with no failures; equipment and inventory shown in the app on the simulator |
 
 ### Known gaps (next)
-- **Untradeable item names** (for example coins and defenders) show as "Item <id>", because Dex data covers tradeable items only.
 - **RSN confirmation:** a different RSN reported by RuneLite is stored as `reportedRsn` and shown, but there is no confirm action yet.
 - **Consent changes after pairing:** turning a category on later needs a new pairing code (consent is recorded at pairing).
 - **Bank and world hop** still to observe live; the bank path is covered by emulator tests.
 - **Device credential storage:** the plugin keeps its token in RuneLite's config file (masked in the UI). RuneLite has no secure store, so this is noted for the Plugin Hub review.
 - **XP batching:** skills are sent about every 5 seconds during combat; consider a longer window for XP-only changes.
+
+## Phase 3 first slice: skill goals (14 December 2026)
+
+- **Progress tab:** set a target level per skill (up to 20 goals per character). Each goal shows XP remaining and percentage complete (measured from XP 0, so it reflects the exponential curve), plus a time estimate.
+- **Estimates use only the player's own measured rate** for that skill this session (at least 5 minutes and 1,000 XP), labelled as an estimate. Otherwise the card explains how to get one. No invented XP rates (SPEC ยง12).
+- **Home** shows the unfinished goal closest to completion.
+- **Goals are the first client-written data.** Firestore rules validate the shape, skill list, level range, owner, existing character and server timestamp; 13 rules tests check this, including every skill in the contract.
+- **Session XP:** the sync plugin now sends item names from the game cache (untradeables such as coins are named), each login snapshot records an XP baseline, and the app shows XP gained this session in total and per skill. Totals now update on every skill change.
 
 ## Environments
 
