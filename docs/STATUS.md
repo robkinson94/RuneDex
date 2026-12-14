@@ -1,6 +1,6 @@
 # RuneDex â€” Status
 
-_Last updated: 13 December 2026_
+_Last updated: 14 December 2026_
 
 ## Current phase
 
@@ -51,6 +51,28 @@ Phase 1 is not formally closed (EAS internal builds outstanding), but the SPEC Â
 - **Home** shows the unfinished goal closest to completion.
 - **Goals are the first client-written data.** Firestore rules validate the shape, skill list, level range, owner, existing character and server timestamp; 13 rules tests check this, including every skill in the contract.
 - **Session XP:** the sync plugin now sends item names from the game cache (untradeables such as coins are named), each login snapshot records an XP baseline, and the app shows XP gained this session in total and per skill. Totals now update on every skill change.
+
+## Phase 3 second slice: skill planner (14 December 2026, deployed to dev)
+
+ADR-008 has the data source and exactly what the planner claims.
+- **Data:** `refreshReferenceSkillActions` (daily at 04:15 Europe/London) fetches the 18 OSRS Wiki skill calculator modules in one API request. A strict literal-only Lua parser reads them, and they are published as one versioned document per skill. The first run on dev published 2,194 actions (version `7743811618a1d312`); 2 Hunter entries were skipped as unreadable.
+- **Planner (`packages/domain`):**
+  - lists unlocked options, highest level first, with actions to the goal (rounded up)
+  - lists unlocks on the way, with XP to each
+  - has a free-to-play filter
+  - for Attack, Strength, Defence, Ranged and Hitpoints, which have no catalogue, shows damage to deal from the verified XP-per-damage rule
+  - does not estimate XP per hour; time comes only from the player's measured session rate
+- **App:**
+  - **Plan training** on goal cards (Progress and Home), not offered for Slayer, opens `goals/[id]`
+  - each option links to its wiki page, and the plan shows the licence attribution and freshness
+  - has loading, error, offline, unknown-XP and no-catalogue states
+  - checked on the simulator against live dev data: an Attack goal (combat plan) and a temporary Woodcutting goal, since deleted
+- **Fix found while checking:** the "You are offline" banner stayed up while online. Listeners did not ask for metadata changes, so Firestore never reported that the server had confirmed cached data. The character, state and reference listeners now use `includeMetadataChanges`.
+- **Tests:** 17 parser and client tests, 3 sync emulator tests, 8 planner and combat tests, and 6 app tests.
+
+## Android development build (14 December 2026)
+
+Submitted to EAS (`6b2eee83-820a-4602-9c8c-dd815da84058`, internal APK, development client). EAS generated and holds the Android keystore. Status is in the build list on expo.dev.
 
 ## Redesign: "Parchment & gold" (14 December 2026)
 
@@ -119,10 +141,10 @@ Original styling only (Jagex Fan Content Policy 6.1.3; see `docs/policy-review.m
 
 ## Next steps
 
-1. Rob tries the full flow on the simulator: add character, refresh, Dex search, sign out.
-2. Next time Rob is near a bank (and optionally hops worlds) in the spike client, record those two findings in ADR-001.
-3. Dex: monsters and quests; GE market prices (`/latest`) as a separate slice with a cost review.
-4. EAS development build (also needed for Google and Apple sign-in) for iOS and Android internal testing (Phase 1 exit criterion).
+1. Install the Android development build on an emulator or phone and check it (closes the Phase 1 internal build exit criterion together with the iOS build). An iPhone device build needs Rob to run `eas build --profile development --platform ios` for Apple account sign-in.
+2. Next time Rob is near a bank (and optionally hops worlds) in the sync client, record those findings in ADR-001.
+3. Phase 3: quest and unlock planner (also adds non-level requirements to the skill planner), then gear comparisons and bank analysis.
+4. Dex: monsters and quests; GE market prices (`/latest`) as a separate slice with a cost review.
 
 ## Running locally against emulators
 

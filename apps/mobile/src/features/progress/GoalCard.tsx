@@ -2,36 +2,19 @@ import { Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Frame } from '@/components/Frame';
 import { useTheme } from '@/theme';
-import { formatHours, type GoalView } from '@/utils/goalView';
+import { canPlanSkill, estimateText, type GoalView } from '@/utils/goalView';
 
 interface GoalCardProps {
   view: GoalView;
   onRemove?: (goalId: string) => void;
   removing?: boolean;
+  /** Opens the training plan for this goal. */
+  onPlan?: (goalId: string) => void;
 }
 
 const numberFormat = new Intl.NumberFormat('en-GB');
-const compactFormat = new Intl.NumberFormat('en-GB', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
 
-function estimateText(view: GoalView): string | null {
-  const { estimate, skillName } = view;
-  if (!estimate) return null;
-  switch (estimate.kind) {
-    case 'complete':
-      return 'Goal reached.';
-    case 'measured':
-      return `About ${formatHours(estimate.hours)} of ${skillName} at your rate this session (${compactFormat.format(estimate.xpPerHour)} XP/h). An estimate, not a promise.`;
-    case 'needsSession':
-      return `Train ${skillName} for a few minutes this session to estimate the time from your own rate.`;
-    case 'needsSync':
-      return 'Pair RuneLite to estimate time from your own sessions.';
-  }
-}
-
-export function GoalCard({ view, onRemove, removing = false }: GoalCardProps) {
+export function GoalCard({ view, onRemove, removing = false, onPlan }: GoalCardProps) {
   const theme = useTheme();
   const { colours } = theme;
   const { goal, skillName, currentLevel, progress } = view;
@@ -47,6 +30,7 @@ export function GoalCard({ view, onRemove, removing = false }: GoalCardProps) {
       : `${numberFormat.format(progress.xpRemaining)} XP to go`
     : 'Progress unknown: this skill is unranked on the Hiscores.';
   const estimate = estimateText(view);
+  const showPlan = onPlan !== undefined && !complete && canPlanSkill(goal.skill);
 
   return (
     <Frame
@@ -93,15 +77,25 @@ export function GoalCard({ view, onRemove, removing = false }: GoalCardProps) {
       {estimate && !complete ? (
         <Text style={[theme.typography.caption, { color: colours.textSecondary }]}>{estimate}</Text>
       ) : null}
-      {onRemove ? (
-        <View style={{ alignItems: 'flex-end' }}>
-          <Button
-            variant="ghost"
-            label={complete ? 'Clear goal' : 'Remove'}
-            accessibilityHint={`Removes the ${title} goal`}
-            loading={removing}
-            onPress={() => onRemove(goal.id)}
-          />
+      {onRemove || showPlan ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: theme.spacing.xs }}>
+          {showPlan ? (
+            <Button
+              variant="secondary"
+              label="Plan training"
+              accessibilityHint={`Shows ways to train towards ${title}`}
+              onPress={() => onPlan?.(goal.id)}
+            />
+          ) : null}
+          {onRemove ? (
+            <Button
+              variant="ghost"
+              label={complete ? 'Clear goal' : 'Remove'}
+              accessibilityHint={`Removes the ${title} goal`}
+              loading={removing}
+              onPress={() => onRemove(goal.id)}
+            />
+          ) : null}
         </View>
       ) : null}
     </Frame>

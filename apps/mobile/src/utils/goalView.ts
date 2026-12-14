@@ -1,6 +1,13 @@
-import { SKILLS, type CharacterState, type Goal, type SkillKey } from '@runedex/contracts';
+import {
+  SKILLS,
+  SKILL_CALC_SKILLS,
+  type CharacterState,
+  type Goal,
+  type SkillKey,
+} from '@runedex/contracts';
 import {
   hoursToGoal,
+  isDamageTrainedSkill,
   measuredXpRate,
   skillGoalProgress,
   type SkillGoalProgress,
@@ -79,4 +86,30 @@ export function formatHours(hours: number): string {
   const minutes = totalMinutes % 60;
   if (wholeHours === 0) return `${minutes} min`;
   return minutes === 0 ? `${wholeHours} h` : `${wholeHours} h ${minutes} min`;
+}
+
+const compactFormat = new Intl.NumberFormat('en-GB', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+/** One-sentence time estimate for a goal, or null when there is nothing to say. */
+export function estimateText(view: GoalView): string | null {
+  const { estimate, skillName } = view;
+  if (!estimate) return null;
+  switch (estimate.kind) {
+    case 'complete':
+      return 'Goal reached.';
+    case 'measured':
+      return `About ${formatHours(estimate.hours)} of ${skillName} at your rate this session (${compactFormat.format(estimate.xpPerHour)} XP/h). An estimate, not a promise.`;
+    case 'needsSession':
+      return `Train ${skillName} for a few minutes this session to estimate the time from your own rate.`;
+    case 'needsSync':
+      return 'Pair RuneLite to estimate time from your own sessions.';
+  }
+}
+
+/** True when RuneDex can suggest training for a skill (wiki catalogue or combat damage rule). */
+export function canPlanSkill(skill: SkillKey): boolean {
+  return (SKILL_CALC_SKILLS as readonly SkillKey[]).includes(skill) || isDamageTrainedSkill(skill);
 }

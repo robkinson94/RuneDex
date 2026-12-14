@@ -61,7 +61,10 @@ export function HomeScreen() {
               Next goal
             </Text>
             {next ? (
-              <GoalCard view={next} />
+              <GoalCard
+                view={next}
+                onPlan={(id) => router.push({ pathname: '/goals/[id]', params: { id } })}
+              />
             ) : (
               <EmptyState
                 title={

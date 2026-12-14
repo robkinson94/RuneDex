@@ -1,8 +1,13 @@
 import {
   referenceItemChunkSchema,
   referenceManifestSchema,
+  skillActionsDocumentSchema,
+  skillActionsManifestSchema,
   type ReferenceItem,
   type ReferenceManifest,
+  type SkillAction,
+  type SkillActionsManifest,
+  type SkillKey,
 } from '@runedex/contracts';
 import { doc, getDoc, onSnapshot, Timestamp } from 'firebase/firestore';
 import type { Snapshot } from './characterService';
@@ -17,6 +22,8 @@ export function subscribeToItemManifest(
 ): () => void {
   return onSnapshot(
     doc(firebase().db, MANIFEST_PATH),
+    // Metadata changes too, so `fromCache` flips to false once the server confirms the data.
+    { includeMetadataChanges: true },
     (snapshot) => {
       try {
         const data = snapshot.data();
@@ -54,4 +61,52 @@ export async function loadItemChunks(manifest: ReferenceManifest): Promise<Refer
     if (!chunk.exists()) throw new Error('Reference chunk missing');
     return referenceItemChunkSchema.parse(chunk.data()).items;
   });
+}
+
+const SKILL_ACTIONS_MANIFEST_PATH = 'referenceIndexes/skillActions';
+
+function toIso(value: unknown): string | null {
+  return value instanceof Timestamp ? value.toDate().toISOString() : null;
+}
+
+/** Live manifest for wiki skill calculator data. `null` until the first server sync. */
+export function subscribeToSkillActionsManifest(
+  onNext: (snapshot: Snapshot<SkillActionsManifest | null>) => void,
+  onError: (error: Error) => void,
+): () => void {
+  return onSnapshot(
+    doc(firebase().db, SKILL_ACTIONS_MANIFEST_PATH),
+    // Metadata changes too, so `fromCache` flips to false once the server confirms the data.
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      try {
+        const data = snapshot.data();
+        onNext({
+          data: data
+            ? skillActionsManifestSchema.parse({
+                currentVersion: data.currentVersion,
+                skills: data.skills,
+                actionCount: data.actionCount,
+                source: data.source,
+                licence: data.licence,
+                fetchedAt: toIso(data.fetchedAt),
+              })
+            : null,
+          fromCache: snapshot.metadata.fromCache,
+        });
+      } catch (error) {
+        onError(error instanceof Error ? error : new Error('Invalid skill actions manifest'));
+      }
+    },
+    onError,
+  );
+}
+
+/** One skill's actions for a manifest version (about 100 KB at most; cached offline). */
+export async function loadSkillActions(version: string, skill: SkillKey): Promise<SkillAction[]> {
+  const snapshot = await getDoc(
+    doc(firebase().db, SKILL_ACTIONS_MANIFEST_PATH, 'versions', version, 'skills', skill),
+  );
+  if (!snapshot.exists()) throw new Error('Skill actions missing');
+  return skillActionsDocumentSchema.parse(snapshot.data()).actions;
 }

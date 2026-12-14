@@ -107,6 +107,7 @@ export function ProgressScreen() {
               view={view}
               removing={removingId === view.goal.id}
               onRemove={(id) => void onRemove(id)}
+              onPlan={(id) => router.push({ pathname: '/goals/[id]', params: { id } })}
             />
           ))
         )}

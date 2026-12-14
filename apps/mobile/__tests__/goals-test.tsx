@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 import { addGoalFormSchema } from '@/features/progress/addGoalSchema';
 import { GoalCard } from '@/features/progress/GoalCard';
 import { ThemeProvider } from '@/theme';
-import { describeGoal, formatHours } from '@/utils/goalView';
+import { canPlanSkill, describeGoal, formatHours } from '@/utils/goalView';
 import { nextGoal } from '@/utils/nextGoal';
 
 const START = '2026-12-14T00:00:00.000Z';
@@ -131,5 +131,15 @@ describe('GoalCard', () => {
     expect(
       screen.getByText(/About 25 h of Attack at your rate this session \(20K XP\/h\)/),
     ).toBeTruthy();
+  });
+});
+
+describe('canPlanSkill', () => {
+  it('plans catalogued and damage-trained skills, but not Slayer', () => {
+    expect(canPlanSkill('woodcutting')).toBe(true);
+    expect(canPlanSkill('magic')).toBe(true);
+    expect(canPlanSkill('attack')).toBe(true);
+    expect(canPlanSkill('hitpoints')).toBe(true);
+    expect(canPlanSkill('slayer')).toBe(false);
   });
 });
