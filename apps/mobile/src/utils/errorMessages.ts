@@ -13,6 +13,16 @@ const CALLABLE_MESSAGES: Record<RuneDexErrorCode, string> = {
   CHARACTER_LIMIT_REACHED: 'You can track one character on the free plan.',
   RSN_CHANGE_REQUIRES_CONFIRMATION:
     'Name changes for synced characters are confirmed through RuneLite.',
+  PAIRING_CODE_INVALID: 'That pairing code was not recognised. Create a new one and try again.',
+  PAIRING_CODE_EXPIRED: 'That pairing code has expired. Create a new one and try again.',
+  DEVICE_REVOKED: 'This device has been disconnected.',
+  ACCOUNT_ALREADY_LINKED:
+    'That game account is already linked to another RuneDex account or character. Unlink it there first.',
+  ACCOUNT_MISMATCH:
+    'A different game account is logged in to RuneLite. Pair that account as its own character.',
+  CONSENT_REQUIRED: 'Sharing for that data has not been turned on in the RuneLite plugin.',
+  PAYLOAD_TOO_LARGE: 'That update was too large to sync.',
+  SNAPSHOT_REQUIRED: 'Waiting for a full update from RuneLite.',
   INTERNAL: 'Something went wrong on our side. Please try again.',
 };
 

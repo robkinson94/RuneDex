@@ -7,7 +7,7 @@
     {
       "source": "functions/deploy",
       "codebase": "default",
-      "ignore": ["*.log", "*.map"],
+      "ignore": ["*.log", "*.map", ".secret.local", ".env.local"],
       "predeploy": ["npm run build --workspace @runedex/functions"]
     }
   ],

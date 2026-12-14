@@ -8,3 +8,5 @@ export * from './errors';
 export * from './character';
 export * from './callables';
 export * from './reference';
+export * from './telemetry';
+export * from './pairing';

@@ -3,8 +3,10 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-na
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { useNow } from '@/hooks/useNow';
+import { useItemReference } from '@/hooks/useItemReference';
 import { useSelectedCharacter } from '@/hooks/useSelectedCharacter';
 import { importHiscores } from '@/services/characterService';
+import { useReferenceStore } from '@/store/referenceStore';
 import { errorCode, messageForError } from '@/utils/errorMessages';
 import { AddCharacterForm } from './AddCharacterForm';
 import type { AddCharacterValues } from './addCharacterSchema';
@@ -12,8 +14,10 @@ import { CharacterDetails } from './CharacterDetails';
 import { CharacterSkeleton } from './CharacterSkeleton';
 
 export function CharacterScreen() {
+  useItemReference();
   const result = useSelectedCharacter();
-  const now = useNow(60_000);
+  const itemsById = useReferenceStore((state) => state.itemsById);
+  const now = useNow(15_000);
   const [addError, setAddError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
@@ -81,6 +85,7 @@ export function CharacterScreen() {
             refreshError={refreshError}
             needsRename={needsRename}
             onRefresh={() => void refresh()}
+            itemsById={itemsById}
             onRename={(rsn) => void refresh(rsn)}
           />
         </KeyboardAvoidingView>

@@ -52,5 +52,7 @@ writeFileSync(
 );
 
 for (const file of readdirSync('.')) {
-  if (file.startsWith('.env') && file !== '.env.example') copyFileSync(file, `${outDir}/${file}`);
+  const isEnv = file.startsWith('.env') && file !== '.env.example';
+  // .secret.local supplies secrets to the emulator only; it is never deployed to Cloud Functions.
+  if (isEnv || file === '.secret.local') copyFileSync(file, `${outDir}/${file}`);
 }

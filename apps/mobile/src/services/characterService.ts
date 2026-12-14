@@ -36,15 +36,21 @@ function toCharacter(id: string, data: DocumentData): Character {
     accountType: data.accountType,
     ownershipStatus: data.ownershipStatus,
     lastSyncAt: toIso(data.lastSyncAt),
+    reportedRsn: typeof data.reportedRsn === 'string' ? data.reportedRsn : null,
   });
 }
 
 function toCharacterState(data: DocumentData): CharacterState {
+  // Hiscores-only state has no inventory, equipment or connection fields: treat them as unknown.
   return characterStateSchema.parse({
     source: data.source,
     observedAt: toIso(data.observedAt),
     overall: data.overall,
-    skills: data.skills,
+    skills: data.skills ?? {},
+    inventory: data.inventory ?? null,
+    equipment: data.equipment ?? null,
+    connectionStatus: data.connectionStatus ?? null,
+    lastHeartbeatAt: toIso(data.lastHeartbeatAt),
   });
 }
 

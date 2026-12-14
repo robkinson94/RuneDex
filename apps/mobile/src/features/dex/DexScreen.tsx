@@ -17,7 +17,7 @@ import { DexAttribution } from './DexAttribution';
 import { formatCount } from './format';
 import { ItemRow } from './ItemRow';
 
-const FILTERS: ReadonlyArray<{ value: MembersFilter; label: string }> = [
+const FILTERS: readonly { value: MembersFilter; label: string }[] = [
   { value: 'all', label: 'All items' },
   { value: 'free', label: 'Free-to-play' },
   { value: 'members', label: 'Members' },

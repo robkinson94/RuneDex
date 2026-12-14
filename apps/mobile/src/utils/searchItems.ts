@@ -48,7 +48,7 @@ export function searchItems(
   if (query.length === 0) return [];
   const queryId = /^\d+$/.test(query) ? Number(query) : null;
 
-  const matches: Array<{ entry: SearchableItem; rank: number }> = [];
+  const matches: { entry: SearchableItem; rank: number }[] = [];
   for (const entry of index) {
     if (!matchesFilter(entry.item, filter)) continue;
     const rank = score(entry, query, queryId);

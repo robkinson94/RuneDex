@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { hiscoresOverallSchema, hiscoresSkillSchema } from './hiscores';
 import { skillKeySchema } from './skills';
+import { itemSlotSchema } from './telemetry';
 
 export const accountTypeSchema = z.enum([
   'normal',
@@ -27,6 +28,8 @@ export const characterSchema = z.object({
   accountType: accountTypeSchema,
   ownershipStatus: ownershipStatusSchema,
   lastSyncAt: z.iso.datetime().nullable(),
+  /** RSN reported by RuneLite that differs from `rsn`; shown for the user to confirm (SPEC §7). */
+  reportedRsn: z.string().nullable(),
 });
 
 export type Character = z.infer<typeof characterSchema>;
@@ -34,12 +37,37 @@ export type Character = z.infer<typeof characterSchema>;
 export const characterStateSourceSchema = z.enum(['hiscores', 'runelite']);
 export type CharacterStateSource = z.infer<typeof characterStateSourceSchema>;
 
-/** Client-side view of users/{uid}/characters/{cid}/state/current (skills only in Phase 1). */
+export const connectionStatusSchema = z.enum(['online', 'offline']);
+export type ConnectionStatus = z.infer<typeof connectionStatusSchema>;
+
+/**
+ * Client-side view of users/{uid}/characters/{cid}/state/current. Hiscores characters have
+ * skills only; RuneLite-synced characters also carry inventory, equipment and connection data.
+ */
 export const characterStateSchema = z.object({
   source: characterStateSourceSchema,
   observedAt: z.iso.datetime(),
   overall: hiscoresOverallSchema,
-  skills: z.record(skillKeySchema, hiscoresSkillSchema),
+  skills: z.partialRecord(skillKeySchema, hiscoresSkillSchema),
+  inventory: z.array(itemSlotSchema).nullable(),
+  equipment: z.array(itemSlotSchema).nullable(),
+  connectionStatus: connectionStatusSchema.nullable(),
+  /** Server receipt time of the last message from the plugin. */
+  lastHeartbeatAt: z.iso.datetime().nullable(),
 });
 
 export type CharacterState = z.infer<typeof characterStateSchema>;
+
+/** Client-side view of users/{uid}/devices/{deviceId}. */
+export const deviceSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  characterId: z.string().min(1),
+  lastSeenAt: z.iso.datetime().nullable(),
+  revokedAt: z.iso.datetime().nullable(),
+});
+
+export type Device = z.infer<typeof deviceSchema>;
+
+/** The plugin heartbeats every 60 s; after this long without contact the data is stale (SPEC §8). */
+export const SYNC_STALE_AFTER_MS = 120_000;

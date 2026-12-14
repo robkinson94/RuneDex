@@ -3,3 +3,4 @@ import './setup';
 
 export { importHiscores } from './importHiscores';
 export { refreshReferenceItems } from './referenceItems';
+export { createPairingCode, revokeDevice, syncApi } from './sync';

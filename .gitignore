@@ -160,3 +160,6 @@ vite.config.ts.timestamp-*
 functions/deploy/
 firestore-debug.log
 ui-debug.log
+
+# Emulator secrets
+functions/.secret.local

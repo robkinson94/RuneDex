@@ -1,4 +1,4 @@
-import { defineBoolean, defineString } from 'firebase-functions/params';
+import { defineBoolean, defineSecret, defineString } from 'firebase-functions/params';
 
 /** All functions run in London (SPEC §4). */
 export const REGION = 'europe-west2';
@@ -27,3 +27,12 @@ export const FREE_CHARACTER_LIMIT = 1;
 
 /** Per-uid Hiscores import limit: generous for people, tight for scripts. */
 export const IMPORT_HISCORES_RATE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
+
+/** HMAC key for accountKey = HMAC-SHA256(accountHash) (SPEC §7). Lives in Secret Manager. */
+export const ACCOUNT_KEY_HMAC_SECRET = defineSecret('ACCOUNT_KEY_HMAC_SECRET');
+
+export const CREATE_PAIRING_CODE_RATE_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 };
+/** Per IP; pairing codes are short, so redemption attempts are tightly limited. */
+export const REDEEM_PAIRING_CODE_RATE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
+/** Per device; the plugin coalesces updates, so this is far above normal use. */
+export const TELEMETRY_RATE_LIMIT = { limit: 60, windowMs: 60 * 1000 };
