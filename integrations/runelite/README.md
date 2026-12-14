@@ -37,6 +37,30 @@ grep "RuneDex spike" ~/.runelite/logs/client.log
 
 The account hash value itself is never logged, and container logs contain counts, not contents.
 
-## Stage 2: sync plugin
+## Stage 2: sync proof of concept (`RuneDexSyncPlugin`)
 
-Phase 2, and only relied on after a written answer from the Plugin Hub maintainers (`docs/policy-review.md`).
+Development only (`developerPlugin = true`), never distributed until the Plugin Hub question is answered (`docs/policy-review.md`). It sends only what you tick, only after pairing, and only to the RuneDex ingest endpoint (`POST /v1/pair`, `POST /v1/telemetry`). It never writes to Firestore and never logs the device token, account hash or item contents.
+
+### Pair and sync, step by step
+
+**In the RuneDex app**
+1. Go to the **Character** tab and tap **Pair RuneLite to sync inventory**. An 8-character code appears, valid for 10 minutes.
+
+**In the RuneLite development client** (`./gradlew run`)
+
+2. Click the **wrench** (Configuration) icon in the right-hand sidebar.
+3. Type **RuneDex** in the search box and click the **cog** next to **RuneDex Sync** to open its settings. Leave the plugin's on/off switch on.
+4. Under **Share**, tick what RuneDex may receive: **Inventory**, **Equipment**, **Skills**, **Bank**. All are off by default.
+5. Type the code into **Pairing code**.
+6. Turn on **Sync with RuneDex** and accept RuneLite's warning that this sends your IP address to a third-party server.
+   - The app now shows **Code accepted by RuneLite**.
+7. Log in to the game (Jagex auth panel, **Play Now**).
+   - The app shows **Paired**, then **Connected to RuneLite** with your equipment, inventory and skills a few seconds later.
+   - Any plugin messages (for example "Paired with RuneDex") appear in the game chat once you are in game.
+
+### What to expect
+- Changes are grouped and sent about 3 seconds after they happen; a heartbeat is sent every 60 seconds while idle.
+- Logging out shows **Logged out** in the app; if RuneLite goes quiet for 2 minutes the app shows **RuneLite not responding** and keeps the last known state.
+- **Disconnect** a client in the app under **Settings → RuneLite devices**. The plugin stops syncing and says so in chat; pair again to resume.
+- Logging in to a different game account in the same client is rejected (`ACCOUNT_MISMATCH`); pair that account as its own character.
+- Changing what you share after pairing: turning a category off stops it immediately; turning one on needs a new pairing code, because consent is recorded at pairing time.

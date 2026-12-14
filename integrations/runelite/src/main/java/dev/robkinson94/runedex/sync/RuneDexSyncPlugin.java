@@ -6,7 +6,9 @@ import com.google.gson.JsonObject;
 import com.google.inject.Provides;
 import java.io.IOException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -16,6 +18,7 @@ import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
@@ -94,6 +97,8 @@ public class RuneDexSyncPlugin extends Plugin
 	private boolean snapshotNeeded;
 	private JsonArray latestBank;
 	private Call pendingCall;
+	private static final int MAX_PENDING_MESSAGES = 5;
+	private final List<String> pendingMessages = new ArrayList<>();
 
 	@Provides
 	RuneDexSyncConfig provideConfig(ConfigManager configManager)
@@ -259,6 +264,10 @@ public class RuneDexSyncPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
+		if (!pendingMessages.isEmpty())
+		{
+			flushPendingMessages();
+		}
 		if (!sessions.isActive() || !canSync())
 		{
 			return;
@@ -534,14 +543,37 @@ public class RuneDexSyncPlugin extends Plugin
 
 	private void clearSession()
 	{
+		pendingMessages.clear();
 		sessionAccountHash = LOGGED_OUT_ACCOUNT_HASH;
 		sessionRsn = null;
 		snapshotNeeded = false;
 		latestBank = null;
 	}
 
+	/**
+	 * Shows a message in the game chat. Messages raised on the login screen (for example, right
+	 * after pairing) would not be visible, so they are held until the player is in game.
+	 */
 	private void chat(String message)
 	{
-		clientThread.invoke(() -> client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "RuneDex: " + message, null));
+		clientThread.invoke(() -> {
+			if (client.getGameState() == GameState.LOGGED_IN)
+			{
+				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "RuneDex: " + message, null);
+			}
+			else if (pendingMessages.size() < MAX_PENDING_MESSAGES)
+			{
+				pendingMessages.add(message);
+			}
+		});
+	}
+
+	private void flushPendingMessages()
+	{
+		for (String message : pendingMessages)
+		{
+			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "RuneDex: " + message, null);
+		}
+		pendingMessages.clear();
 	}
 }

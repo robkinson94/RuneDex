@@ -6,6 +6,7 @@ import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
+import { useDevices } from '@/hooks/useDevices';
 import { useNow } from '@/hooks/useNow';
 import { useSelectedCharacter } from '@/hooks/useSelectedCharacter';
 import { createPairingCode } from '@/services/syncService';
@@ -19,6 +20,42 @@ function formatCountdown(ms: number): string {
   return `${minutes}:${seconds}`;
 }
 
+interface PairingStep {
+  title: string;
+  detail: string;
+}
+
+/** Uses RuneLite's own labels so each step matches what the player sees. */
+const PAIRING_STEPS: readonly PairingStep[] = [
+  {
+    title: 'Open Configuration',
+    detail: 'Click the wrench icon in RuneLite’s right-hand sidebar.',
+  },
+  {
+    title: 'Find “RuneDex Sync”',
+    detail:
+      'Type RuneDex in the search box, then click the cog next to RuneDex Sync to open its settings. Leave the plugin’s on/off switch on.',
+  },
+  {
+    title: 'Choose what to share',
+    detail:
+      'Under Share, tick Inventory, Equipment, Skills and, if you like, Bank. Nothing is shared unless you tick it.',
+  },
+  {
+    title: 'Enter the code',
+    detail: 'Type the code above into Pairing code.',
+  },
+  {
+    title: 'Turn on “Sync with RuneDex”',
+    detail:
+      'RuneLite will warn that this sends your IP address to a third-party server. Accept it to continue.',
+  },
+  {
+    title: 'Log in to the game',
+    detail: 'Pairing finishes when you log in. This screen will say Paired a few seconds later.',
+  },
+];
+
 /** Shows a single-use code to type into the RuneDex RuneLite plugin (SPEC §8 pairing). */
 export function PairRuneLiteScreen() {
   const theme = useTheme();
@@ -26,6 +63,7 @@ export function PairRuneLiteScreen() {
   const router = useRouter();
   const now = useNow(1_000);
   const result = useSelectedCharacter();
+  const devices = useDevices();
   const characterId = result.status === 'ready' ? result.character.id : null;
   const isPaired = result.status === 'ready' && result.character.ownershipStatus === 'paired';
   const [pairing, setPairing] = useState<CreatePairingCodeResponse | null>(null);
@@ -87,6 +125,15 @@ export function PairRuneLiteScreen() {
 
   const remaining = pairing ? new Date(pairing.expiresAt).getTime() - now.getTime() : 0;
   const expired = pairing !== null && remaining <= 0;
+  // Stage one of pairing: RuneLite redeemed the code (a device exists) but has not synced yet.
+  const codeAccepted =
+    devices.status === 'ready' &&
+    devices.devices.some(
+      (device) =>
+        device.characterId === result.character.id &&
+        !device.revokedAt &&
+        device.lastSeenAt === null,
+    );
 
   return (
     <Screen title="Pair RuneLite" action={back}>
@@ -136,6 +183,12 @@ export function PairRuneLiteScreen() {
           </Text>
         </View>
 
+        {codeAccepted ? (
+          <Banner
+            tone="info"
+            message="Code accepted by RuneLite. Now log in to the game to finish pairing."
+          />
+        ) : null}
         {error ? <Banner tone="danger" message={error} /> : null}
         {expired || error ? (
           <Button label="Get a new code" onPress={requestCode} loading={loading} />
@@ -148,15 +201,22 @@ export function PairRuneLiteScreen() {
           >
             In RuneLite
           </Text>
-          {[
-            'Open the RuneDex plugin settings.',
-            'Choose what to share: inventory, equipment, skills and bank are each opt-in.',
-            'Enter this code and turn on syncing.',
-            'Log in to the game. This screen updates when pairing completes.',
-          ].map((step, index) => (
-            <Text key={step} style={[theme.typography.body, { color: colours.textSecondary }]}>
-              {index + 1}. {step}
-            </Text>
+          {PAIRING_STEPS.map((step, index) => (
+            <View key={step.title} style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+              <Text style={[theme.typography.body, { color: colours.accent, fontWeight: '700' }]}>
+                {index + 1}
+              </Text>
+              <View style={{ flexShrink: 1, gap: theme.spacing.xxs }}>
+                <Text
+                  style={[theme.typography.body, { color: colours.textPrimary, fontWeight: '600' }]}
+                >
+                  {step.title}
+                </Text>
+                <Text style={[theme.typography.caption, { color: colours.textSecondary }]}>
+                  {step.detail}
+                </Text>
+              </View>
+            </View>
           ))}
         </View>
       </ScrollView>
