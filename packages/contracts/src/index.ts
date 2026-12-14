@@ -10,3 +10,4 @@ export * from './callables';
 export * from './reference';
 export * from './telemetry';
 export * from './pairing';
+export * from './goals';

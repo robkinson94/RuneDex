@@ -15,6 +15,34 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Goals are the only client-written data. Every write is validated here; keep the skill
+    // list in sync with packages/contracts skills.ts (rules tests check every skill).
+    function isSkill(value) {
+      return value in ['attack', 'defence', 'strength', 'hitpoints', 'ranged', 'prayer', 'magic', 'cooking', 'woodcutting', 'fletching', 'fishing', 'firemaking', 'crafting', 'smithing', 'mining', 'herblore', 'agility', 'thieving', 'slayer', 'farming', 'runecraft', 'hunter', 'construction', 'sailing'];
+    }
+
+    function isValidGoal(data) {
+      return data.keys().hasOnly(['targetType', 'skill', 'targetLevel', 'status', 'createdAt', 'schemaVersion'])
+        && data.keys().hasAll(['targetType', 'skill', 'targetLevel', 'status', 'createdAt', 'schemaVersion'])
+        && data.targetType == 'skillLevel'
+        && isSkill(data.skill)
+        && data.targetLevel is int && data.targetLevel >= 2 && data.targetLevel <= 99
+        && data.status in ['active', 'completed']
+        && data.schemaVersion == 1;
+    }
+
+    match /users/{uid}/characters/{characterId}/goals/{goalId} {
+      allow create: if isOwner(uid)
+        && exists(/databases/$(database)/documents/users/$(uid)/characters/$(characterId))
+        && isValidGoal(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && isValidGoal(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.skill == resource.data.skill;
+      allow delete: if isOwner(uid);
+    }
+
     // Reference data (ADR-007) is written only by Functions. Signed-in users may read it;
     // wiki-derived content stays in the free tier (SPEC §3).
     match /referenceIndexes/{document=**} {

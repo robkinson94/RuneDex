@@ -5,7 +5,8 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { SKILL_KEYS } from '@runedex/contracts';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { ALICE_UID, BOB_UID, aliceCharacter } from '../fixtures/users';
 
@@ -92,5 +93,64 @@ describe('firestore rules: reference data', () => {
   it('denies client writes', async () => {
     const db = env.authenticatedContext(ALICE_UID).firestore();
     await assertFails(setDoc(doc(db, CHUNK_PATH), { items: [{ id: 1 }] }));
+  });
+});
+
+describe('firestore rules: goals (client-written, validated)', () => {
+  const GOALS = `users/${ALICE_UID}/characters/c1/goals`;
+  const validGoal = (overrides: Record<string, unknown> = {}) => ({
+    targetType: 'skillLevel',
+    skill: 'attack',
+    targetLevel: 85,
+    status: 'active',
+    createdAt: serverTimestamp(),
+    schemaVersion: 1,
+    ...overrides,
+  });
+  const aliceDb = () => env.authenticatedContext(ALICE_UID).firestore();
+
+  it('lets the owner create a valid goal for every skill in the contract', async () => {
+    for (const skill of SKILL_KEYS) {
+      await assertSucceeds(setDoc(doc(aliceDb(), `${GOALS}/${skill}`), validGoal({ skill })));
+    }
+  });
+
+  it.each([
+    ['an unknown skill', { skill: 'dungeoneering' }],
+    ['a level above 99', { targetLevel: 100 }],
+    ['a level below 2', { targetLevel: 1 }],
+    ['a non-integer level', { targetLevel: 85.5 }],
+    ['an unknown status', { status: 'abandoned' }],
+    ['an unexpected field', { premium: true }],
+    ['a client-chosen timestamp', { createdAt: new Date('2020-01-01') }],
+    ['a different schema version', { schemaVersion: 2 }],
+  ])('rejects %s', async (_label, overrides) => {
+    await assertFails(setDoc(doc(aliceDb(), `${GOALS}/g1`), validGoal(overrides)));
+  });
+
+  it("denies writing another user's goals", async () => {
+    const bobDb = env.authenticatedContext(BOB_UID).firestore();
+    await assertFails(setDoc(doc(bobDb, `${GOALS}/g1`), validGoal()));
+  });
+
+  it('denies goals for a character that does not exist', async () => {
+    await assertFails(
+      setDoc(doc(aliceDb(), `users/${ALICE_UID}/characters/missing/goals/g1`), validGoal()),
+    );
+  });
+
+  it('allows completing a goal and changing its target, but not its skill or creation time', async () => {
+    const ref = doc(aliceDb(), `${GOALS}/g1`);
+    await setDoc(ref, validGoal());
+    await assertSucceeds(updateDoc(ref, { status: 'completed' }));
+    await assertSucceeds(updateDoc(ref, { targetLevel: 90 }));
+    await assertFails(updateDoc(ref, { skill: 'strength' }));
+    await assertFails(updateDoc(ref, { createdAt: new Date('2020-01-01') }));
+  });
+
+  it('lets the owner delete a goal', async () => {
+    const ref = doc(aliceDb(), `${GOALS}/g1`);
+    await setDoc(ref, validGoal());
+    await assertSucceeds(deleteDoc(ref));
   });
 });
