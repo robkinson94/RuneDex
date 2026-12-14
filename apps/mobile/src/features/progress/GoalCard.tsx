@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { Frame } from '@/components/Frame';
 import { useTheme } from '@/theme';
 import { formatHours, type GoalView } from '@/utils/goalView';
 
@@ -48,17 +49,11 @@ export function GoalCard({ view, onRemove, removing = false }: GoalCardProps) {
   const estimate = estimateText(view);
 
   return (
-    <View
+    <Frame
+      variant="gold"
       accessible
       accessibilityLabel={`${title}. ${levelLine}. ${remainingLine}.${estimate ? ` ${estimate}` : ''}`}
-      style={{
-        gap: theme.spacing.xs,
-        padding: theme.spacing.md,
-        borderRadius: theme.radius.md,
-        backgroundColor: colours.surface,
-        borderWidth: 1,
-        borderColor: complete ? colours.success : colours.border,
-      }}
+      innerStyle={{ gap: theme.spacing.xs }}
     >
       <View
         style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}
@@ -67,7 +62,7 @@ export function GoalCard({ view, onRemove, removing = false }: GoalCardProps) {
         {progress ? (
           <Text
             style={[
-              theme.typography.caption,
+              theme.typography.number,
               { color: complete ? colours.success : colours.accent },
             ]}
           >
@@ -109,6 +104,6 @@ export function GoalCard({ view, onRemove, removing = false }: GoalCardProps) {
           />
         </View>
       ) : null}
-    </View>
+    </Frame>
   );
 }

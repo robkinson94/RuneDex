@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { Banner } from '@/components/Banner';
 import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
@@ -105,7 +106,7 @@ export function DexScreen() {
           <EmptyState title="Could not load items" message="Check your connection and try again." />
         ) : null}
         {status === 'ready' ? (
-          <FlatList
+          <FlashList
             data={results}
             keyExtractor={(item) => String(item.id)}
             renderItem={({ item }) => (
@@ -114,9 +115,7 @@ export function DexScreen() {
             ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            initialNumToRender={15}
-            windowSize={7}
-            contentContainerStyle={{ gap: 0, paddingBottom: theme.spacing.xl }}
+            contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
             ListEmptyComponent={
               <EmptyState
                 title={hasQuery ? 'No matching items' : 'Search the Dex'}

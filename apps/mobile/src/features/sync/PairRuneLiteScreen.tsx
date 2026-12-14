@@ -203,13 +203,11 @@ export function PairRuneLiteScreen() {
           </Text>
           {PAIRING_STEPS.map((step, index) => (
             <View key={step.title} style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              <Text style={[theme.typography.body, { color: colours.accent, fontWeight: '700' }]}>
+              <Text style={[theme.typography.bodyStrong, { color: colours.accent }]}>
                 {index + 1}
               </Text>
               <View style={{ flexShrink: 1, gap: theme.spacing.xxs }}>
-                <Text
-                  style={[theme.typography.body, { color: colours.textPrimary, fontWeight: '600' }]}
-                >
+                <Text style={[theme.typography.bodyStrong, { color: colours.textPrimary }]}>
                   {step.title}
                 </Text>
                 <Text style={[theme.typography.caption, { color: colours.textSecondary }]}>

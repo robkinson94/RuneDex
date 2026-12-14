@@ -1,5 +1,6 @@
 import { EQUIPMENT_SLOT_NAMES, type ItemSlot, type ReferenceItem } from '@runedex/contracts';
 import { Text, View } from 'react-native';
+import { Frame } from '@/components/Frame';
 import { useTheme } from '@/theme';
 import { formatQuantity, itemName } from './itemNames';
 
@@ -16,13 +17,7 @@ export function EquipmentList({ slots, itemsById }: EquipmentListProps) {
   const bySlot = new Map(slots.map((slot) => [slot.slot, slot]));
 
   return (
-    <View
-      style={{
-        backgroundColor: colours.surface,
-        borderRadius: theme.radius.md,
-        paddingHorizontal: theme.spacing.md,
-      }}
-    >
+    <Frame variant="bronze" padding={0} innerStyle={{ paddingHorizontal: theme.spacing.md }}>
       {SLOT_ORDER.map((index, position) => {
         const label = EQUIPMENT_SLOT_NAMES[index] ?? `Slot ${index}`;
         const slot = bySlot.get(index);
@@ -58,6 +53,6 @@ export function EquipmentList({ slots, itemsById }: EquipmentListProps) {
           </View>
         );
       })}
-    </View>
+    </Frame>
   );
 }

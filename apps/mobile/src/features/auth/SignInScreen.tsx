@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
+import { Divider } from '@/components/Divider';
 import { TextField } from '@/components/TextField';
 import { createAccount, resetPassword, signIn } from '@/services/authService';
 import { useTheme } from '@/theme';
@@ -85,6 +86,7 @@ export function SignInScreen() {
             >
               RuneDex
             </Text>
+            <Divider />
             <Text style={[theme.typography.subtitle, { color: colours.textPrimary }]}>
               Discover more. Train smarter. Progress further.
             </Text>

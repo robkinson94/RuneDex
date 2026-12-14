@@ -21,7 +21,7 @@ function tabIcon(name: IoniconName, colours: ThemeColours) {
 }
 
 export default function TabsLayout() {
-  const { colours } = useTheme();
+  const { colours, typography } = useTheme();
   return (
     <Tabs
       screenOptions={{
@@ -30,7 +30,11 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colours.textSecondary,
         tabBarStyle: {
           backgroundColor: colours.surface,
-          borderTopColor: colours.border,
+          borderTopColor: colours.accentMuted,
+        },
+        tabBarLabelStyle: {
+          fontFamily: typography.micro.fontFamily,
+          fontSize: typography.micro.fontSize,
         },
       }}
     >

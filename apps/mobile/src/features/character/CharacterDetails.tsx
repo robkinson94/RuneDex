@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
+import { Frame } from '@/components/Frame';
 import { TextField } from '@/components/TextField';
 import { HISCORES_STALE_AFTER_MS } from '@/constants/config';
 import { useTheme } from '@/theme';
@@ -176,20 +177,15 @@ export function CharacterDetails({
 
       {state ? (
         <Section title="Skills">
-          <View
+          <Frame
+            variant="gold"
             accessible
             accessibilityLabel={
               state.overall.level != null
                 ? `Total level ${state.overall.level}`
                 : 'Total level not known'
             }
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              backgroundColor: colours.surface,
-              borderRadius: theme.radius.md,
-              padding: theme.spacing.md,
-            }}
+            innerStyle={{ flexDirection: 'row', justifyContent: 'space-between' }}
           >
             <View>
               <Text style={[theme.typography.caption, { color: colours.textSecondary }]}>
@@ -207,7 +203,7 @@ export function CharacterDetails({
                 {state.overall.xp != null ? numberFormat.format(state.overall.xp) : '–'}
               </Text>
             </View>
-          </View>
+          </Frame>
           <SkillsGrid skills={state.skills} gainedBySkill={session?.bySkill} />
         </Section>
       ) : (

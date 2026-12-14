@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
+import { Frame } from '@/components/Frame';
 import { useTheme } from '@/theme';
 import type { SessionXp } from '@/utils/sessionXp';
 
@@ -19,31 +20,25 @@ export function SessionXpCard({ session }: SessionXpCardProps) {
   const summary = top.map((gain) => `${gain.name} +${numberFormat.format(gain.xp)}`).join(', ');
 
   return (
-    <View
+    <Frame
+      variant="parchment"
       accessible
       accessibilityLabel={`XP this session since ${since}: ${numberFormat.format(session.totalGained)}.${summary ? ` ${summary}.` : ''}`}
-      style={{
-        gap: theme.spacing.xxs,
-        padding: theme.spacing.md,
-        borderRadius: theme.radius.md,
-        backgroundColor: colours.surface,
-        borderWidth: 1,
-        borderColor: colours.accentMuted,
-      }}
+      innerStyle={{ gap: theme.spacing.xxs }}
     >
-      <Text style={[theme.typography.caption, { color: colours.textSecondary }]}>
+      <Text style={[theme.typography.caption, { color: colours.onParchmentMuted }]}>
         XP this session · since {since}
       </Text>
-      <Text style={[theme.typography.title, { color: colours.accent }]}>
+      <Text style={[theme.typography.display, { color: colours.onParchment }]}>
         +{numberFormat.format(session.totalGained)}
       </Text>
       {top.length > 0 ? (
-        <Text style={[theme.typography.caption, { color: colours.textPrimary }]}>{summary}</Text>
+        <Text style={[theme.typography.bodyStrong, { color: colours.onParchment }]}>{summary}</Text>
       ) : (
-        <Text style={[theme.typography.caption, { color: colours.textSecondary }]}>
+        <Text style={[theme.typography.caption, { color: colours.onParchmentMuted }]}>
           No XP gained yet. Gains appear here a few seconds after each XP drop.
         </Text>
       )}
-    </View>
+    </Frame>
   );
 }

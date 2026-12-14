@@ -51,6 +51,17 @@ Phase 1 is not formally closed (EAS internal builds outstanding), but the SPEC Â
 - **Goals are the first client-written data.** Firestore rules validate the shape, skill list, level range, owner, existing character and server timestamp; 13 rules tests check this, including every skill in the contract.
 - **Session XP:** the sync plugin now sends item names from the game cache (untradeables such as coins are named), each login snapshot records an XP baseline, and the app shows XP gained this session in total and per skill. Totals now update on every skill change.
 
+## Redesign: "Parchment & gold" (14 December 2026)
+
+Original styling only (Jagex Fan Content Policy 6.1.3; see `docs/policy-review.md`).
+- **Fonts:** Cinzel headings and Inter body text, both SIL OFL 1.1. The splash screen holds until fonts load, and falls back to system fonts on failure. All type comes from tokens; there are no manual font weights.
+- **Palette:** warm brown and gold with parchment highlights. Every text and background pair is checked for WCAG AA in `__tests__/contrast-test.ts`; this caught one failing gold gradient stop.
+- **Drawn in code, not image textures:** bevelled `Frame` (gold, bronze and parchment), diamond `Divider` and gold gradient primary buttons, so the app stays small and sharp at any size.
+- **Skill icons:** 24 game-icons.net SVGs (CC BY 3.0; Lorc, Delapouite, Sbed, Zeromancer), credited on a new Credits & licences screen under Settings.
+- **Performance:** the Dex uses FlashList.
+- **iOS header fix:** custom-font titles in a row were mis-measured and clipped, so the title now fills its row.
+- Still placeholder: the app icon and splash image (Expo defaults), which need original RuneDex art.
+
 ## Environments
 
 | Environment | Firebase project | State |

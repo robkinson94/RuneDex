@@ -139,6 +139,11 @@ export function SettingsScreen() {
         </View>
 
         {error ? <Banner tone="danger" message={error} /> : null}
+        <Button
+          variant="secondary"
+          label="Credits & licences"
+          onPress={() => router.push('/credits')}
+        />
         <Button variant="secondary" label="Sign out" onPress={onSignOut} />
         <Text style={[theme.typography.caption, { color: theme.colours.textSecondary }]}>
           RuneDex is an independent fan project and is not affiliated with, endorsed by or sponsored

@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost';
@@ -21,15 +22,15 @@ export function Button({
   accessibilityHint,
 }: ButtonProps) {
   const theme = useTheme();
-  const { colours } = theme;
+  const { colours, radius } = theme;
   const isInactive = disabled || loading;
-  const background =
-    variant === 'primary'
-      ? colours.accent
-      : variant === 'secondary'
-        ? colours.surfaceRaised
-        : 'transparent';
   const foreground = variant === 'primary' ? colours.onAccent : colours.accent;
+
+  const content = loading ? (
+    <ActivityIndicator color={foreground} />
+  ) : (
+    <Text style={[theme.typography.label, { color: foreground }]}>{label}</Text>
+  );
 
   return (
     <Pressable
@@ -39,22 +40,43 @@ export function Button({
       accessibilityState={{ disabled: isInactive, busy: loading }}
       disabled={isInactive}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.base,
-        {
-          minHeight: theme.minTouchTarget,
-          borderRadius: theme.radius.md,
-          paddingHorizontal: theme.spacing.md,
-          backgroundColor: background,
-          borderColor: variant === 'secondary' ? colours.border : 'transparent',
-          opacity: isInactive ? 0.55 : pressed ? 0.85 : 1,
-        },
-      ]}
+      style={({ pressed }) => ({
+        opacity: isInactive ? 0.55 : 1,
+        transform: [{ scale: pressed && !isInactive ? 0.98 : 1 }],
+      })}
     >
-      {loading ? (
-        <ActivityIndicator color={foreground} />
+      {variant === 'primary' ? (
+        // Gold bar: light-to-dark gradient with a thin highlight, like a polished bevel.
+        <LinearGradient
+          colors={[colours.goldLight, colours.accent, colours.goldDark]}
+          locations={[0, 0.45, 1]}
+          style={[
+            styles.base,
+            {
+              minHeight: theme.minTouchTarget,
+              borderRadius: radius.md,
+              paddingHorizontal: theme.spacing.md,
+              borderColor: colours.goldDark,
+            },
+          ]}
+        >
+          {content}
+        </LinearGradient>
       ) : (
-        <Text style={[theme.typography.body, styles.label, { color: foreground }]}>{label}</Text>
+        <View
+          style={[
+            styles.base,
+            {
+              minHeight: theme.minTouchTarget,
+              borderRadius: radius.md,
+              paddingHorizontal: theme.spacing.md,
+              backgroundColor: variant === 'secondary' ? colours.surfaceRaised : 'transparent',
+              borderColor: variant === 'secondary' ? colours.accentMuted : 'transparent',
+            },
+          ]}
+        >
+          {content}
+        </View>
       )}
     </Pressable>
   );
@@ -64,7 +86,6 @@ const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
   },
-  label: { fontWeight: '600' },
 });

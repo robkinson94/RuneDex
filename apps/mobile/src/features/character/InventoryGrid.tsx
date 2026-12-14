@@ -45,11 +45,16 @@ export function InventoryGrid({ slots, itemsById }: InventoryGridProps) {
           >
             {slot && name ? (
               <>
-                <Text numberOfLines={2} style={[styles.name, { color: colours.textPrimary }]}>
+                <Text
+                  numberOfLines={2}
+                  style={[theme.typography.micro, { color: colours.textPrimary }]}
+                >
                   {name}
                 </Text>
                 {slot.quantity > 1 ? (
-                  <Text style={[styles.quantity, { color: colours.accent }]}>
+                  <Text
+                    style={[theme.typography.micro, styles.quantity, { color: colours.accent }]}
+                  >
                     {formatQuantity(slot.quantity)}
                   </Text>
                 ) : null}
@@ -73,6 +78,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'space-between',
   },
-  name: { fontSize: 11, lineHeight: 13 },
-  quantity: { fontSize: 11, lineHeight: 13, fontWeight: '600' },
+  // Same family as micro text; tabular figures keep stack sizes aligned.
+  quantity: { fontVariant: ['tabular-nums'] },
 });
