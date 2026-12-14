@@ -13,6 +13,7 @@ import { SyncApiError, runeDexError } from '../errors';
 import { sha256Hex } from './crypto';
 import { handleIngestTelemetry } from './ingest';
 import { handleCreatePairingCode, handleRedeemPairingCode, handleRevokeDevice } from './pairing';
+import { handleConfirmReportedRsn } from './rsn';
 
 const CALLABLE_OPTIONS = {
   region: REGION,
@@ -57,6 +58,23 @@ export const revokeDevice = onCall(CALLABLE_OPTIONS, async (request) => {
     return result;
   } catch (error) {
     rethrowCallable('revokeDevice', uid, error);
+  }
+});
+
+/** App: accept the name RuneLite reported for a paired character. */
+export const confirmReportedRsn = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = request.auth?.uid;
+  try {
+    const result = await handleConfirmReportedRsn(
+      { db: getFirestore(), now: () => new Date() },
+      uid,
+      request.data,
+    );
+    // No RSN in logs.
+    logger.info('confirmReportedRsn ok', { uid });
+    return result;
+  } catch (error) {
+    rethrowCallable('confirmReportedRsn', uid, error);
   }
 });
 

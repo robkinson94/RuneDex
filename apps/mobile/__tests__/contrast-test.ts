@@ -17,7 +17,7 @@ function contrast(a: string, b: string): number {
 const c = darkTheme.colours;
 
 // Every text colour on every surface it is used on: AA needs 4.5:1 for body text.
-const PAIRS: ReadonlyArray<readonly [string, string, string]> = [
+const PAIRS: readonly (readonly [string, string, string])[] = [
   ['textPrimary on background', c.textPrimary, c.background],
   ['textPrimary on surface', c.textPrimary, c.surface],
   ['textPrimary on surfaceRaised', c.textPrimary, c.surfaceRaised],

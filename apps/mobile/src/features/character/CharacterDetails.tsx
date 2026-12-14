@@ -16,6 +16,7 @@ import { ACCOUNT_TYPE_LABELS } from './accountTypes';
 import { ConnectionBadge } from './ConnectionBadge';
 import { EquipmentList } from './EquipmentList';
 import { InventoryGrid } from './InventoryGrid';
+import { ReportedRsnCard } from './ReportedRsnCard';
 import { SessionXpCard } from './SessionXpCard';
 import { SkillsGrid } from './SkillsGrid';
 
@@ -29,8 +30,11 @@ interface CharacterDetailsProps {
   /** Set when the Hiscores no longer know this name, so we offer a rename. */
   needsRename: boolean;
   itemsById: ReadonlyMap<number, ReferenceItem>;
+  confirmingRsn: boolean;
+  confirmRsnError: string | null;
   onRefresh: () => void;
   onRename: (rsn: string) => void;
+  onConfirmReportedRsn: (rsn: string) => void;
 }
 
 const numberFormat = new Intl.NumberFormat('en-GB');
@@ -64,8 +68,11 @@ export function CharacterDetails({
   refreshError,
   needsRename,
   itemsById,
+  confirmingRsn,
+  confirmRsnError,
   onRefresh,
   onRename,
+  onConfirmReportedRsn,
 }: CharacterDetailsProps) {
   const theme = useTheme();
   const { colours } = theme;
@@ -132,9 +139,12 @@ export function CharacterDetails({
         <Banner tone="info" message="This data is more than a day old. Pull down to refresh." />
       ) : null}
       {character.reportedRsn ? (
-        <Banner
-          tone="info"
-          message={`RuneLite reports this character's name as “${character.reportedRsn}”. Name confirmation is coming soon.`}
+        <ReportedRsnCard
+          currentRsn={character.rsn}
+          reportedRsn={character.reportedRsn}
+          confirming={confirmingRsn}
+          errorMessage={confirmRsnError}
+          onConfirm={() => onConfirmReportedRsn(character.reportedRsn ?? '')}
         />
       ) : null}
       {refreshError ? <Banner tone="danger" message={refreshError} /> : null}

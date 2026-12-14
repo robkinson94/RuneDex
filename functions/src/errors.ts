@@ -19,6 +19,7 @@ const HTTPS_CODE: Record<RuneDexErrorCode, FunctionsErrorCode> = {
   CONSENT_REQUIRED: 'permission-denied',
   PAYLOAD_TOO_LARGE: 'invalid-argument',
   SNAPSHOT_REQUIRED: 'failed-precondition',
+  REPORTED_RSN_CHANGED: 'failed-precondition',
   INTERNAL: 'internal',
 };
 
@@ -41,6 +42,7 @@ export const HTTP_STATUS: Record<RuneDexErrorCode, number> = {
   CONSENT_REQUIRED: 403,
   PAYLOAD_TOO_LARGE: 413,
   SNAPSHOT_REQUIRED: 409,
+  REPORTED_RSN_CHANGED: 409,
   INTERNAL: 500,
 };
 

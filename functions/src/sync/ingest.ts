@@ -246,7 +246,14 @@ export async function handleIngestTelemetry(
             schemaVersion: FIRESTORE_SCHEMA_VERSION,
           });
           // A different RSN is recorded for the user to confirm, never applied silently (SPEC §7).
-          if (normaliseRsn(rsn) !== character.get('rsnKey')) characterUpdate.reportedRsn = rsn;
+          // The client can report spaces as non-breaking spaces; store the plain form.
+          const reportedRsn = rsn.replace(/\u00a0/g, ' ').trim();
+          if (normaliseRsn(reportedRsn) !== character.get('rsnKey')) {
+            characterUpdate.reportedRsn = reportedRsn;
+          } else if (character.get('reportedRsn')) {
+            // Back to the stored name (for example, a name change was reverted): nothing to confirm.
+            characterUpdate.reportedRsn = null;
+          }
           break;
         }
         case 'inventory':

@@ -36,8 +36,9 @@ Phase 1 is not formally closed (EAS internal builds outstanding), but the SPEC Â
 | Plugin | `RuneDexSyncPlugin` (developer-only): session tracking from game-state transitions, snapshot on login, 3 s coalescing, one request in flight, 60 s heartbeat, exponential backoff, logout message, pause on account mismatch; 20 JUnit tests |
 | Live test (Rob) | Paired, logged in, snapshot and continuous skill updates received with no failures; equipment and inventory shown in the app on the simulator |
 
+**RSN confirmation (done, 14 December 2026, deployed to dev):** a different name reported by RuneLite is shown on the Character screen with an "Update to â€¦" button. The `confirmReportedRsn` callable applies it only if it still matches the latest report (`REPORTED_RSN_CHANGED` otherwise) and moves the old name into the bounded history. Reported names are stored with plain spaces (the client can send non-breaking spaces), and the prompt clears itself if RuneLite reports the stored name again. 6 new emulator tests, 2 component tests.
+
 ### Known gaps (next)
-- **RSN confirmation:** a different RSN reported by RuneLite is stored as `reportedRsn` and shown, but there is no confirm action yet.
 - **Consent changes after pairing:** turning a category on later needs a new pairing code (consent is recorded at pairing).
 - **Bank and world hop** still to observe live; the bank path is covered by emulator tests.
 - **Device credential storage:** the plugin keeps its token in RuneLite's config file (masked in the UI). RuneLite has no secure store, so this is noted for the Plugin Hub review.

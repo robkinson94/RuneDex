@@ -22,6 +22,7 @@ export const runeDexErrorCodeSchema = z.enum([
   'CONSENT_REQUIRED',
   'PAYLOAD_TOO_LARGE',
   'SNAPSHOT_REQUIRED',
+  'REPORTED_RSN_CHANGED',
   'INTERNAL',
 ]);
 

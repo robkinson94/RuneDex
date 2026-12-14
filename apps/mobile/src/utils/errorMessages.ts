@@ -23,6 +23,8 @@ const CALLABLE_MESSAGES: Record<RuneDexErrorCode, string> = {
   CONSENT_REQUIRED: 'Sharing for that data has not been turned on in the RuneLite plugin.',
   PAYLOAD_TOO_LARGE: 'That update was too large to sync.',
   SNAPSHOT_REQUIRED: 'Waiting for a full update from RuneLite.',
+  REPORTED_RSN_CHANGED:
+    'RuneLite has since reported a different name. Check the new name and confirm again.',
   INTERNAL: 'Something went wrong on our side. Please try again.',
 };
 

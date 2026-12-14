@@ -7,6 +7,7 @@ import { SyncApiError } from '../errors';
 import { accountKeyFor } from './crypto';
 import { handleIngestTelemetry, type IngestDeps } from './ingest';
 import { handleCreatePairingCode, handleRedeemPairingCode, handleRevokeDevice } from './pairing';
+import { handleConfirmReportedRsn } from './rsn';
 
 // Runs against the Firestore emulator. Synthetic users, characters and account hashes only.
 const PROJECT_ID = 'demo-runedex';
@@ -332,6 +333,18 @@ describe('telemetry ingestion (emulator, SPEC §8 acceptance)', () => {
     expect(character.get('reportedRsn')).toBe('Renamed Syn');
   });
 
+  it('stores a reported RSN with plain spaces', async () => {
+    const token = await pair();
+    await send(token, envelope('snapshot', { ...snapshotPayload, rsn: 'Renamed\u00a0Syn' }));
+    expect((await characterDoc()).get('reportedRsn')).toBe('Renamed Syn');
+  });
+
+  it('clears the reported RSN when RuneLite reports the stored name again', async () => {
+    const token = await pair();
+    await send(token, envelope('snapshot', { ...snapshotPayload, rsn: 'Renamed Syn' }));
+    await send(token, envelope('snapshot', snapshotPayload));
+    expect((await characterDoc()).get('reportedRsn')).toBeNull();
+  });
   it('aggregates the bank by item', async () => {
     const token = await pair();
     await send(token, envelope('snapshot', snapshotPayload));
@@ -385,5 +398,66 @@ describe('telemetry ingestion (emulator, SPEC §8 acceptance)', () => {
       dump.push(...docs.docs.map((doc) => ({ id: doc.id, data: doc.data() })));
     }
     expect(JSON.stringify(dump)).not.toContain(HASH_A);
+  });
+});
+
+describe('confirming a reported RSN (emulator)', () => {
+  const confirmDeps = () => ({ db: db(), now: clock });
+
+  async function reportRename(rsn = 'Renamed Syn'): Promise<void> {
+    const token = await pair();
+    await send(token, envelope('snapshot', { ...snapshotPayload, rsn }));
+  }
+
+  it('applies the reported name and records the old one in history', async () => {
+    await reportRename();
+    const result = await handleConfirmReportedRsn(confirmDeps(), ALICE, {
+      characterId: CHARACTER,
+      rsn: 'renamed syn',
+    });
+    expect(result.rsn).toBe('Renamed Syn');
+    const character = await characterDoc();
+    expect(character.get('rsn')).toBe('Renamed Syn');
+    expect(character.get('rsnKey')).toBe('renamed syn');
+    expect(character.get('reportedRsn')).toBeNull();
+    expect(character.get('rsnHistory')).toHaveLength(1);
+    expect(character.get('rsnHistory')[0].rsn).toBe('Synth Alice');
+  });
+
+  it('refuses a name that differs from the latest report', async () => {
+    await reportRename('Newest Syn');
+    await expect(
+      handleConfirmReportedRsn(confirmDeps(), ALICE, {
+        characterId: CHARACTER,
+        rsn: 'Renamed Syn',
+      }),
+    ).rejects.toMatchObject({ details: { code: 'REPORTED_RSN_CHANGED' } });
+    expect((await characterDoc()).get('rsn')).toBe('Synth Alice');
+  });
+
+  it('refuses when nothing has been reported', async () => {
+    await expect(
+      handleConfirmReportedRsn(confirmDeps(), ALICE, {
+        characterId: CHARACTER,
+        rsn: 'Renamed Syn',
+      }),
+    ).rejects.toMatchObject({ details: { code: 'REPORTED_RSN_CHANGED' } });
+  });
+
+  it('requires sign-in, a valid request and an owned character', async () => {
+    await reportRename();
+    await expect(
+      handleConfirmReportedRsn(confirmDeps(), undefined, {
+        characterId: CHARACTER,
+        rsn: 'Renamed Syn',
+      }),
+    ).rejects.toMatchObject({ details: { code: 'UNAUTHENTICATED' } });
+    await expect(
+      handleConfirmReportedRsn(confirmDeps(), ALICE, { characterId: CHARACTER, rsn: 'Bad!Name' }),
+    ).rejects.toMatchObject({ details: { code: 'INVALID_ARGUMENT' } });
+    await expect(
+      handleConfirmReportedRsn(confirmDeps(), BOB, { characterId: CHARACTER, rsn: 'Renamed Syn' }),
+    ).rejects.toMatchObject({ details: { code: 'CHARACTER_NOT_FOUND' } });
+    expect((await characterDoc()).get('rsn')).toBe('Synth Alice');
   });
 });

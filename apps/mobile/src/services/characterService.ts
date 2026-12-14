@@ -1,9 +1,12 @@
 import {
   characterSchema,
   characterStateSchema,
+  confirmReportedRsnResponseSchema,
   importHiscoresResponseSchema,
   type Character,
   type CharacterState,
+  type ConfirmReportedRsnRequest,
+  type ConfirmReportedRsnResponse,
   type ImportHiscoresRequest,
   type ImportHiscoresResponse,
 } from '@runedex/contracts';
@@ -131,4 +134,16 @@ export async function importHiscores(
   );
   const result = await callable(request);
   return importHiscoresResponseSchema.parse(result.data);
+}
+
+/** Accepts the name RuneLite reported for a paired character (SPEC §7). */
+export async function confirmReportedRsn(
+  request: ConfirmReportedRsnRequest,
+): Promise<ConfirmReportedRsnResponse> {
+  const callable = httpsCallable<ConfirmReportedRsnRequest, unknown>(
+    firebase().functions,
+    'confirmReportedRsn',
+  );
+  const result = await callable(request);
+  return confirmReportedRsnResponseSchema.parse(result.data);
 }

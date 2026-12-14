@@ -5,7 +5,7 @@ import { Screen } from '@/components/Screen';
 import { useNow } from '@/hooks/useNow';
 import { useItemReference } from '@/hooks/useItemReference';
 import { useSelectedCharacter } from '@/hooks/useSelectedCharacter';
-import { importHiscores } from '@/services/characterService';
+import { confirmReportedRsn, importHiscores } from '@/services/characterService';
 import { useReferenceStore } from '@/store/referenceStore';
 import { errorCode, messageForError } from '@/utils/errorMessages';
 import { AddCharacterForm } from './AddCharacterForm';
@@ -22,6 +22,8 @@ export function CharacterScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [needsRename, setNeedsRename] = useState(false);
+  const [confirmingRsn, setConfirmingRsn] = useState(false);
+  const [confirmRsnError, setConfirmRsnError] = useState<string | null>(null);
 
   const addCharacter = async (values: AddCharacterValues) => {
     setAddError(null);
@@ -49,6 +51,20 @@ export function CharacterScreen() {
       if (errorCode(error) === 'PLAYER_NOT_FOUND') setNeedsRename(true);
     } finally {
       setRefreshing(false);
+    }
+  };
+
+  const confirmRsn = async (rsn: string) => {
+    if (result.status !== 'ready') return;
+    setConfirmingRsn(true);
+    setConfirmRsnError(null);
+    try {
+      // The character listener picks up the new name; nothing else to update here.
+      await confirmReportedRsn({ characterId: result.character.id, rsn });
+    } catch (error) {
+      setConfirmRsnError(messageForError(error));
+    } finally {
+      setConfirmingRsn(false);
     }
   };
 
@@ -87,6 +103,9 @@ export function CharacterScreen() {
             onRefresh={() => void refresh()}
             itemsById={itemsById}
             onRename={(rsn) => void refresh(rsn)}
+            confirmingRsn={confirmingRsn}
+            confirmRsnError={confirmRsnError}
+            onConfirmReportedRsn={(rsn) => void confirmRsn(rsn)}
           />
         </KeyboardAvoidingView>
       ) : null}

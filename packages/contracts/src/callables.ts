@@ -26,3 +26,20 @@ export const importHiscoresResponseSchema = z.object({
 });
 
 export type ImportHiscoresResponse = z.infer<typeof importHiscoresResponseSchema>;
+
+/**
+ * Accept the name RuneLite reported for a paired character (SPEC §7). `rsn` must match the
+ * name the app showed, so a newer report arriving in between is never applied unseen.
+ */
+export const confirmReportedRsnRequestSchema = z
+  .object({
+    characterId: z.string().min(1).max(128),
+    rsn: rsnSchema,
+  })
+  .strict();
+
+export type ConfirmReportedRsnRequest = z.infer<typeof confirmReportedRsnRequestSchema>;
+
+export const confirmReportedRsnResponseSchema = z.object({ rsn: z.string().min(1) });
+
+export type ConfirmReportedRsnResponse = z.infer<typeof confirmReportedRsnResponseSchema>;
