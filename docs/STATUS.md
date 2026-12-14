@@ -60,7 +60,7 @@ Original styling only (Jagex Fan Content Policy 6.1.3; see `docs/policy-review.m
 - **Skill icons:** 24 game-icons.net SVGs (CC BY 3.0; Lorc, Delapouite, Sbed, Zeromancer), credited on a new Credits & licences screen under Settings.
 - **Performance:** the Dex uses FlashList.
 - **iOS header fix:** custom-font titles in a row were mis-measured and clipped, so the title now fills its row.
-- Still placeholder: the app icon and splash image (Expo defaults), which need original RuneDex art.
+- **Original app icon:** a gold diamond frame, an open parchment book (the living encyclopaedia) and a gold spark, drawn as SVG with no fonts or third-party art. Sources are in `apps/mobile/assets/source/`; `node scripts/render-icons.mjs` (in `apps/mobile`, using headless Chrome and `sips`) renders the iOS icon (opaque, 1024), the Android adaptive background, foreground and monochrome layers (inside the safe zone), the splash mark and the favicon.
 
 ## Environments
 
