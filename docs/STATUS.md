@@ -99,10 +99,11 @@ Phase 1 is not formally closed (EAS internal builds outstanding), but the SPEC �
 
 ## Blockers and items needing Rob
 
-1. **Google and Apple sign-in** are enabled in Firebase but not built into the app (needs a development build).
-2. **Phase 0 questions** (SPEC §3) have not been sent.
-3. **Staging and prod** Firebase projects do not exist yet.
-4. **Java 25** recommended for future firebase-tools releases.
+1. **Jagex Fan Content Policy 6.1.3 (v1.4, 29 September 2026)** does not allow Jagex Property in companion apps. No game art may be used, and whether game text (item names, examine text) is allowed is unclear. Phase 0 question 1 (Jagex) must be answered in writing before any distribution. Details in `docs/policy-review.md`.
+2. **Google and Apple sign-in** are enabled in Firebase but not built into the app (needs a development build).
+3. **Phase 0 questions** (SPEC §3) have not been sent.
+4. **Staging and prod** Firebase projects do not exist yet.
+5. **Java 25** recommended for future firebase-tools releases.
 
 ## Next steps
 
