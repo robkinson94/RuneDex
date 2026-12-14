@@ -23,6 +23,27 @@ _Last updated: 13 December 2026_
 
 Remaining Phase 1 scope: the in-game spike run (Rob), and iOS/Android internal builds.
 
+## Phase 2 sync proof of concept (started early at Rob's request, 14 December 2026)
+
+Phase 1 is not formally closed (EAS internal builds outstanding), but the SPEC §8 sync loop works end to end on dev:
+
+| Part | State |
+|---|---|
+| Contracts | Telemetry envelope (`snapshot`, `inventory`, `equipment`, `skills`, `bank`, plus `heartbeat` and `logout`, which extend the SPEC's kinds), pairing, consent, device and typed error codes |
+| Functions | `createPairingCode` and `revokeDevice` callables; `syncApi` (`POST /v1/pair`, `POST /v1/telemetry`) with hashed device tokens, per-IP and per-device rate limits, a 256 KB body cap, consent enforcement, sequence-based de-duplication, a snapshot-before-deltas rule and HMAC account keys (`ACCOUNT_KEY_HMAC_SECRET` in Secret Manager). Deployed to dev |
+| Tests | 18 sync emulator tests covering the SPEC §8 acceptance list (pairing replay and expiry, consent, snapshot and deltas, duplicates and out-of-order delivery, logout, revocation, `ACCOUNT_MISMATCH`, `ACCOUNT_ALREADY_LINKED`, RSN changes held for confirmation, bank aggregation) plus a check that the raw account hash is never written |
+| App | Pair RuneLite screen (step-by-step, code countdown, "code accepted" stage), synced equipment, 28-slot inventory and skills, connection status (connected, not responding after 120 s, logged out), devices list with Disconnect |
+| Plugin | `RuneDexSyncPlugin` (developer-only): session tracking from game-state transitions, snapshot on login, 3 s coalescing, one request in flight, 60 s heartbeat, exponential backoff, logout message, pause on account mismatch; 20 JUnit tests |
+| Live test (Rob) | Paired, logged in, snapshot and continuous skill updates received with no failures; equipment and inventory shown in the app on the simulator |
+
+### Known gaps (next)
+- **Untradeable item names** (for example coins and defenders) show as "Item <id>", because Dex data covers tradeable items only.
+- **RSN confirmation:** a different RSN reported by RuneLite is stored as `reportedRsn` and shown, but there is no confirm action yet.
+- **Consent changes after pairing:** turning a category on later needs a new pairing code (consent is recorded at pairing).
+- **Bank and world hop** still to observe live; the bank path is covered by emulator tests.
+- **Device credential storage:** the plugin keeps its token in RuneLite's config file (masked in the UI). RuneLite has no secure store, so this is noted for the Plugin Hub review.
+- **XP batching:** skills are sent about every 5 seconds during combat; consider a longer window for XP-only changes.
+
 ## Environments
 
 | Environment | Firebase project | State |
