@@ -68,6 +68,8 @@ export function subscribeToSelectedCharacterId(
 ): Unsubscribe {
   return onSnapshot(
     doc(firebase().db, 'users', uid),
+    // Metadata changes too, so `fromCache` flips to false once the server confirms the data.
+    { includeMetadataChanges: true },
     (snapshot) => {
       const id = snapshot.get('selectedCharacterId');
       onNext({
@@ -87,6 +89,8 @@ export function subscribeToCharacter(
 ): Unsubscribe {
   return onSnapshot(
     doc(firebase().db, 'users', uid, 'characters', characterId),
+    // Metadata changes too, so `fromCache` flips to false once the server confirms the data.
+    { includeMetadataChanges: true },
     (snapshot) => {
       try {
         const data = snapshot.data();
@@ -110,6 +114,8 @@ export function subscribeToCharacterState(
 ): Unsubscribe {
   return onSnapshot(
     doc(firebase().db, 'users', uid, 'characters', characterId, 'state', 'current'),
+    // Metadata changes too, so `fromCache` flips to false once the server confirms the data.
+    { includeMetadataChanges: true },
     (snapshot) => {
       try {
         const data = snapshot.data();
