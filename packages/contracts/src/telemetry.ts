@@ -29,10 +29,17 @@ export const EQUIPMENT_SLOT_NAMES: Readonly<Record<number, string>> = {
 
 const MAX_QUANTITY = 2_147_483_647;
 
+export const ITEM_NAME_MAX_LENGTH = 100;
+
 export const itemSlotSchema = z.object({
   slot: z.number().int().nonnegative(),
   itemId: z.number().int().nonnegative(),
   quantity: z.number().int().min(1).max(MAX_QUANTITY),
+  /**
+   * Item name from the game client's cache, so untradeable items (which Dex reference data does
+   * not cover) are named too. Optional: older plugins and Hiscores-only data omit it.
+   */
+  name: z.string().trim().min(1).max(ITEM_NAME_MAX_LENGTH).optional(),
 });
 
 export type ItemSlot = z.infer<typeof itemSlotSchema>;

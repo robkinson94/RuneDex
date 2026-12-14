@@ -10,10 +10,12 @@ import { HISCORES_STALE_AFTER_MS } from '@/constants/config';
 import { useTheme } from '@/theme';
 import { describeConnection } from '@/utils/connection';
 import { describeFreshness } from '@/utils/freshness';
+import { sessionXp } from '@/utils/sessionXp';
 import { ACCOUNT_TYPE_LABELS } from './accountTypes';
 import { ConnectionBadge } from './ConnectionBadge';
 import { EquipmentList } from './EquipmentList';
 import { InventoryGrid } from './InventoryGrid';
+import { SessionXpCard } from './SessionXpCard';
 import { SkillsGrid } from './SkillsGrid';
 
 interface CharacterDetailsProps {
@@ -70,6 +72,7 @@ export function CharacterDetails({
   const [newRsn, setNewRsn] = useState('');
   const isPaired = character.ownershipStatus === 'paired';
   const connection = state ? describeConnection(state, now) : null;
+  const session = state ? sessionXp(state) : null;
   const freshness = state
     ? describeFreshness(
         connection && state.lastHeartbeatAt ? state.lastHeartbeatAt : state.observedAt,
@@ -158,6 +161,8 @@ export function CharacterDetails({
         />
       ) : null}
 
+      {session ? <SessionXpCard session={session} /> : null}
+
       {state?.equipment ? (
         <Section title="Equipment">
           <EquipmentList slots={state.equipment} itemsById={itemsById} />
@@ -203,7 +208,7 @@ export function CharacterDetails({
               </Text>
             </View>
           </View>
-          <SkillsGrid skills={state.skills} />
+          <SkillsGrid skills={state.skills} gainedBySkill={session?.bySkill} />
         </Section>
       ) : (
         <EmptyState

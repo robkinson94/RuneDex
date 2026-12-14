@@ -60,6 +60,26 @@ function overallFor(skills: Partial<Record<SkillKey, TelemetrySkill>>) {
   };
 }
 
+function overallFromStateSkills(skills: Record<string, HiscoresSkill>) {
+  const known = SKILL_KEYS.map((key) => skills[key]);
+  if (known.some((skill) => skill?.level == null || skill.xp == null)) {
+    return { rank: null, level: null, xp: null };
+  }
+  return {
+    rank: null,
+    level: known.reduce((sum, skill) => sum + (skill?.level ?? 0), 0),
+    xp: known.reduce((sum, skill) => sum + (skill?.xp ?? 0), 0),
+  };
+}
+
+function sessionStartXp(skills: Partial<Record<SkillKey, TelemetrySkill>>): Record<string, number> {
+  const startXp: Record<string, number> = {};
+  for (const [key, skill] of Object.entries(skills)) {
+    if (skill) startXp[key] = skill.xp;
+  }
+  return startXp;
+}
+
 function requireConsent(consent: SyncConsent, envelope: TelemetryEnvelope): void {
   const denied = (category: keyof SyncConsent) => {
     if (!consent[category]) {
@@ -85,10 +105,29 @@ function requireConsent(consent: SyncConsent, envelope: TelemetryEnvelope): void
 }
 
 /** Bank items aggregated by item ID; slot positions are not useful to RuneDex. */
-function aggregateBank(slots: ItemSlot[]): Array<{ itemId: number; quantity: number }> {
-  const totals = new Map<number, number>();
-  for (const slot of slots) totals.set(slot.itemId, (totals.get(slot.itemId) ?? 0) + slot.quantity);
-  return [...totals.entries()].map(([itemId, quantity]) => ({ itemId, quantity }));
+interface BankItem {
+  itemId: number;
+  quantity: number;
+  name?: string;
+}
+
+/** Bank items aggregated by item ID (slot positions are not useful), keeping any client name. */
+function aggregateBank(slots: ItemSlot[]): BankItem[] {
+  const items = new Map<number, BankItem>();
+  for (const slot of slots) {
+    const existing = items.get(slot.itemId);
+    if (existing) {
+      existing.quantity += slot.quantity;
+    } else {
+      // Conditional spread: Firestore writes never contain undefined.
+      items.set(slot.itemId, {
+        itemId: slot.itemId,
+        quantity: slot.quantity,
+        ...(slot.name && { name: slot.name }),
+      });
+    }
+  }
+  return [...items.values()];
 }
 
 /**
@@ -199,6 +238,10 @@ export async function handleIngestTelemetry(
             equipment: consent.equipment ? equipment : null,
             connectionStatus: 'online',
             lastHeartbeatAt: receivedAt,
+            // Each login snapshot starts a new session baseline for "XP gained this session".
+            session: consent.skills
+              ? { startedAt: receivedAt, startXp: sessionStartXp(skills) }
+              : null,
             updatedAt: FieldValue.serverTimestamp(),
             schemaVersion: FIRESTORE_SCHEMA_VERSION,
           });
@@ -225,9 +268,13 @@ export async function handleIngestTelemetry(
             lastHeartbeatAt: receivedAt,
             connectionStatus: 'online',
           };
-          for (const [key, skill] of Object.entries(toStateSkills(envelope.payload.skills))) {
+          const changed = toStateSkills(envelope.payload.skills);
+          for (const [key, skill] of Object.entries(changed)) {
             update[`skills.${key}`] = skill;
           }
+          // Keep total level and XP in step with every update, not just the login snapshot.
+          const current = (state.get('skills') as Record<string, HiscoresSkill> | undefined) ?? {};
+          update.overall = overallFromStateSkills({ ...current, ...changed });
           // update() rather than set(merge) so dotted paths are treated as field paths.
           transaction.update(stateRef, update);
           break;

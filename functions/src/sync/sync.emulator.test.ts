@@ -206,20 +206,36 @@ describe('telemetry ingestion (emulator, SPEC §8 acceptance)', () => {
     expect(state.get('equipment')).toEqual(snapshotPayload.equipment);
     expect(state.get('skills.attack')).toEqual({ rank: null, level: 50, xp: 101_333 });
     expect(state.get('overall')).toEqual({ rank: null, level: 50 * 24, xp: 101_333 * 24 });
+    expect(state.get('session.startXp.attack')).toBe(101_333);
+    expect((state.get('session.startedAt') as Timestamp).toDate()).toEqual(now);
   });
 
   it('applies inventory, equipment and skill changes', async () => {
     const token = await pair();
     await send(token, envelope('snapshot', snapshotPayload));
     await send(token, envelope('equipment', { slots: [] }));
-    await send(token, envelope('inventory', { slots: [{ slot: 5, itemId: 1333, quantity: 1 }] }));
+    await send(
+      token,
+      envelope('inventory', {
+        slots: [{ slot: 5, itemId: 1333, quantity: 1, name: 'Rune scimitar' }],
+      }),
+    );
     await send(token, envelope('skills', { skills: { attack: { level: 51, xp: 111_945 } } }));
 
     const state = await stateDoc();
     expect(state.get('equipment')).toEqual([]);
-    expect(state.get('inventory')).toEqual([{ slot: 5, itemId: 1333, quantity: 1 }]);
+    expect(state.get('inventory')).toEqual([
+      { slot: 5, itemId: 1333, quantity: 1, name: 'Rune scimitar' },
+    ]);
     expect(state.get('skills.attack')).toEqual({ rank: null, level: 51, xp: 111_945 });
     expect(state.get('skills.defence')).toEqual({ rank: null, level: 50, xp: 101_333 });
+    // Totals follow every skill update; the session baseline does not move.
+    expect(state.get('overall')).toEqual({
+      rank: null,
+      level: 50 * 23 + 51,
+      xp: 101_333 * 23 + 111_945,
+    });
+    expect(state.get('session.startXp.attack')).toBe(101_333);
   });
 
   it('ignores retries and out-of-order messages (no duplicate data)', async () => {

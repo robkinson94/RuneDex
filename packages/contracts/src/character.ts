@@ -54,6 +54,16 @@ export const characterStateSchema = z.object({
   connectionStatus: connectionStatusSchema.nullable(),
   /** Server receipt time of the last message from the plugin. */
   lastHeartbeatAt: z.iso.datetime().nullable(),
+  /**
+   * XP at the start of the current RuneLite session (set by each login snapshot), so the app
+   * can show XP gained this session. Null for Hiscores data.
+   */
+  session: z
+    .object({
+      startedAt: z.iso.datetime(),
+      startXp: z.partialRecord(skillKeySchema, z.number().int().min(0).max(200_000_000)),
+    })
+    .nullable(),
 });
 
 export type CharacterState = z.infer<typeof characterStateSchema>;

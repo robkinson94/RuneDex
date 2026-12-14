@@ -27,7 +27,7 @@ export function EquipmentList({ slots, itemsById }: EquipmentListProps) {
         const label = EQUIPMENT_SLOT_NAMES[index] ?? `Slot ${index}`;
         const slot = bySlot.get(index);
         const value = slot
-          ? `${itemName(itemsById, slot.itemId)}${slot.quantity > 1 ? ` × ${formatQuantity(slot.quantity)}` : ''}`
+          ? `${itemName(itemsById, slot.itemId, slot.name)}${slot.quantity > 1 ? ` × ${formatQuantity(slot.quantity)}` : ''}`
           : 'Empty';
         return (
           <View

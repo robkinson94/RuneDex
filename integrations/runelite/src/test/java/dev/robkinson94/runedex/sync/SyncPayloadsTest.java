@@ -17,10 +17,32 @@ public class SyncPayloadsTest
 	@Test
 	public void slotsListOnlyOccupiedSlots()
 	{
-		JsonArray slots = SyncPayloads.slots(new int[]{995, -1, 1333}, new int[]{1000, 0, 1});
+		JsonArray slots = SyncPayloads.slots(new int[]{995, -1, 1333}, new int[]{1000, 0, 1},
+			new String[]{"Coins", null, "Rune scimitar"});
 		assertEquals(2, slots.size());
-		assertEquals("{\"slot\":0,\"itemId\":995,\"quantity\":1000}", slots.get(0).toString());
+		assertEquals("{\"slot\":0,\"itemId\":995,\"quantity\":1000,\"name\":\"Coins\"}", slots.get(0).toString());
 		assertEquals(2, slots.get(1).getAsJsonObject().get("slot").getAsInt());
+	}
+
+	@Test
+	public void invalidNamesAreOmittedAndLongNamesBounded()
+	{
+		JsonArray slots = SyncPayloads.slots(new int[]{1, 2, 3, 4}, new int[]{1, 1, 1, 1},
+			new String[]{"null", "  ", null, repeat('x', 150)});
+		assertFalse(slots.get(0).getAsJsonObject().has("name"));
+		assertFalse(slots.get(1).getAsJsonObject().has("name"));
+		assertFalse(slots.get(2).getAsJsonObject().has("name"));
+		assertEquals(SyncPayloads.ITEM_NAME_MAX_LENGTH, slots.get(3).getAsJsonObject().get("name").getAsString().length());
+	}
+
+	private static String repeat(char c, int count)
+	{
+		StringBuilder builder = new StringBuilder();
+		for (int i = 0; i < count; i++)
+		{
+			builder.append(c);
+		}
+		return builder.toString();
 	}
 
 	@Test

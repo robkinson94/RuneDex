@@ -10,6 +10,7 @@ const base: CharacterState = {
   equipment: [],
   connectionStatus: 'online',
   lastHeartbeatAt: '2026-12-14T00:00:00.000Z',
+  session: null,
 };
 const at = (seconds: number) => new Date(Date.parse('2026-12-14T00:00:00.000Z') + seconds * 1000);
 

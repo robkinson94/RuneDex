@@ -51,6 +51,10 @@ function toCharacterState(data: DocumentData): CharacterState {
     equipment: data.equipment ?? null,
     connectionStatus: data.connectionStatus ?? null,
     lastHeartbeatAt: toIso(data.lastHeartbeatAt),
+    session:
+      data.session && toIso(data.session.startedAt)
+        ? { startedAt: toIso(data.session.startedAt), startXp: data.session.startXp ?? {} }
+        : null,
   });
 }
 

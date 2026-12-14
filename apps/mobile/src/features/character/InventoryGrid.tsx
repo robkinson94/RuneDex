@@ -23,7 +23,7 @@ export function InventoryGrid({ slots, itemsById }: InventoryGridProps) {
     >
       {SLOT_INDEXES.map((index) => {
         const slot = bySlot.get(index);
-        const name = slot ? itemName(itemsById, slot.itemId) : null;
+        const name = slot ? itemName(itemsById, slot.itemId, slot.name) : null;
         return (
           <View
             key={index}

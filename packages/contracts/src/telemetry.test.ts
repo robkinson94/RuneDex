@@ -113,3 +113,29 @@ describe('pairing codes', () => {
     ).toBe(false);
   });
 });
+
+describe('item slot names', () => {
+  it('accepts an optional client-provided name and trims it', () => {
+    const result = telemetryEnvelopeSchema.safeParse({
+      ...base,
+      kind: 'inventory',
+      payload: { slots: [{ slot: 0, itemId: 995, quantity: 10, name: ' Coins ' }] },
+    });
+    expect(result.success).toBe(true);
+    if (result.success && result.data.kind === 'inventory') {
+      expect(result.data.payload.slots[0]?.name).toBe('Coins');
+    }
+  });
+
+  it('rejects empty or overlong names', () => {
+    for (const name of ['', '   ', 'x'.repeat(101)]) {
+      expect(
+        telemetryEnvelopeSchema.safeParse({
+          ...base,
+          kind: 'inventory',
+          payload: { slots: [{ slot: 0, itemId: 995, quantity: 10, name }] },
+        }).success,
+      ).toBe(false);
+    }
+  });
+});

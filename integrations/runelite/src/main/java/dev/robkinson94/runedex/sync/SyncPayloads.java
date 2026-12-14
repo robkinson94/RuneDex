@@ -19,8 +19,14 @@ final class SyncPayloads
 	{
 	}
 
-	/** Occupied slots only, as {slot, itemId, quantity}. */
-	static JsonArray slots(int[] itemIds, int[] quantities)
+	/** Matches ITEM_NAME_MAX_LENGTH in packages/contracts. */
+	static final int ITEM_NAME_MAX_LENGTH = 100;
+
+	/**
+	 * Occupied slots only, as {slot, itemId, quantity, name?}. {@code names} holds the game
+	 * client's item names (so untradeable items are named); a null or invalid name is omitted.
+	 */
+	static JsonArray slots(int[] itemIds, int[] quantities, String[] names)
 	{
 		JsonArray slots = new JsonArray();
 		for (int i = 0; i < itemIds.length && i < quantities.length; i++)
@@ -33,9 +39,29 @@ final class SyncPayloads
 			slot.addProperty("slot", i);
 			slot.addProperty("itemId", itemIds[i]);
 			slot.addProperty("quantity", quantities[i]);
+			String name = i < names.length ? cleanName(names[i]) : null;
+			if (name != null)
+			{
+				slot.addProperty("name", name);
+			}
 			slots.add(slot);
 		}
 		return slots;
+	}
+
+	/** Trims and bounds a cache name; the cache uses the literal "null" for unnamed entries. */
+	static String cleanName(String name)
+	{
+		if (name == null)
+		{
+			return null;
+		}
+		String trimmed = name.trim();
+		if (trimmed.isEmpty() || "null".equalsIgnoreCase(trimmed))
+		{
+			return null;
+		}
+		return trimmed.length() > ITEM_NAME_MAX_LENGTH ? trimmed.substring(0, ITEM_NAME_MAX_LENGTH) : trimmed;
 	}
 
 	/** Skill key (e.g. "attack") to {level, xp}. */

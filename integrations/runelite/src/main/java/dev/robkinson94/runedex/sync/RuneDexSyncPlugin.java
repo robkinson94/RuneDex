@@ -32,6 +32,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import okhttp3.Call;
@@ -84,6 +85,9 @@ public class RuneDexSyncPlugin extends Plugin
 
 	@Inject
 	private Gson gson;
+
+	@Inject
+	private ItemManager itemManager;
 
 	private final SessionTracker sessions = new SessionTracker();
 	private final SyncScheduler scheduler = new SyncScheduler();
@@ -418,7 +422,8 @@ public class RuneDexSyncPlugin extends Plugin
 		return slotsOf(client.getItemContainer(containerId));
 	}
 
-	private static JsonArray slotsOf(ItemContainer container)
+	/** Client thread only: item names are read from the game cache via ItemManager. */
+	private JsonArray slotsOf(ItemContainer container)
 	{
 		if (container == null)
 		{
@@ -427,12 +432,17 @@ public class RuneDexSyncPlugin extends Plugin
 		Item[] items = container.getItems();
 		int[] ids = new int[items.length];
 		int[] quantities = new int[items.length];
+		String[] names = new String[items.length];
 		for (int i = 0; i < items.length; i++)
 		{
 			ids[i] = items[i].getId();
 			quantities[i] = items[i].getQuantity();
+			if (ids[i] != SyncPayloads.EMPTY_ITEM_ID && quantities[i] > 0)
+			{
+				names[i] = itemManager.getItemComposition(ids[i]).getName();
+			}
 		}
-		return SyncPayloads.slots(ids, quantities);
+		return SyncPayloads.slots(ids, quantities, names);
 	}
 
 	private JsonObject currentSkills()
