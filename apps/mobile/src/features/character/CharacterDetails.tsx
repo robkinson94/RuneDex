@@ -152,7 +152,7 @@ export function CharacterDetails({
       {!isPaired ? (
         <Button
           variant="secondary"
-          label="Pair RuneLite for live inventory"
+          label="Pair RuneLite to sync inventory"
           accessibilityHint="Shows a code to enter in the RuneDex RuneLite plugin"
           onPress={() => router.push('/pair')}
         />
