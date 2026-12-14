@@ -1,6 +1,6 @@
 # ADR-001: RuneLite integration
 
-- **Status:** Proposed (Stage 1 spike built; in-game findings pending)
+- **Status:** Proposed (Stage 1 spike run in game on 14 December 2026; bank behaviour still to observe)
 - **Date:** 13 December 2026
 
 ## Context
@@ -28,12 +28,31 @@ Never expose a local WebSocket publicly or ask users to disable security control
 | Stats | `StatChanged#getSkill()`, `getXp()`, `getLevel()`, `getBoostedLevel()`; `Skill` includes `SAILING` (matches the Hiscores) |
 | Dev-only plugin | `@PluginDescriptor(developerPlugin = true)` |
 
-## In-game findings (to record from the spike run)
-- [ ] Logged-out account hash value (believed `-1`), and whether it changes between login screen and logged in.
-- [ ] Whether inventory, equipment and stat events fire automatically on login (initial snapshot), and the count of stat events.
-- [ ] Bank event behaviour: fires on open only, and again on reopen?
-- [ ] Container behaviour during world hops and loading screens.
-- [ ] Event timing relative to `LOGGED_IN` (for "connection status" and stale detection).
+## In-game findings (spike run by Rob, RuneLite 1.13.10 development client, 14 December 2026)
+| Question | Observed |
+|---|---|
+| Account hash before any login | `-1` at client start and on the first login screen |
+| Account hash while logged in | Present (not `-1`) from the first game tick after `LOGGED_IN` |
+| **Account hash after logout** | **Still the previous account's hash** at `LOGIN_SCREEN`; it is *not* reset to `-1` |
+| Login sequence | `LOGGING_IN` → `LOADING` → `LOGGED_IN`, about 6 seconds |
+| **Loading screens** | `LOADING` → `LOGGED_IN` also happens mid-session (region change) without logging out; containers and stats do **not** re-fire |
+| Initial snapshot | Inventory (28 slots) and equipment (13 slots) `ItemContainerChanged` fire in the same second as `LOGGED_IN`; 24 `StatChanged` events (one per skill including Sailing, not Overall) |
+| RSN | `Actor#getName()` available on the first `GameTick` after `LOGGED_IN` |
+| Equip / unequip | Separate inventory and equipment events, about 1 second apart, 1 slot changed in each |
+| Move / drop | Moving an item: 2 slots changed, totals unchanged. Dropping: 1 slot changed |
+| XP | `StatChanged` per XP drop (combat produced an Attack and a Hitpoints event per hit) |
+| Bank | **Not yet observed** (no bank nearby) |
+| World hop | Not yet observed |
+
+### Consequences for the sync plugin (Stage 2)
+- Detect logout from `GameStateChanged` (`LOGIN_SCREEN`, `CONNECTION_LOST`), never from `getAccountHash() == -1`. Read the account hash only while `LOGGED_IN`, and re-read it on every new login (a different account may log in without the hash first resetting).
+- Treat a session as starting on `LOGGING_IN` → … → `LOGGED_IN`; a bare `LOADING` → `LOGGED_IN` is a loading screen within the same session and must not trigger a new snapshot or session.
+- The initial snapshot (inventory, equipment, all skills) arrives automatically on login, so the plugin can send a full snapshot without player action.
+- One player action can fire several container events within a second or two, so coalescing (SPEC §8, proposed 2–5 s) is required. Combat produces frequent `StatChanged` events; batch XP rather than sending per event.
+
+## Still to observe
+- [ ] Bank: does `ItemContainerChanged` for `BANK` fire on open, and again on reopen? Bank size and occupied slots.
+- [ ] World hop: states and whether containers re-fire.
 
 ## Plugin Hub considerations (before any Stage 2 submission)
 From the template's contributor guidance (example-plugin, October 2026):

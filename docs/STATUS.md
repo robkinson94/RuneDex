@@ -17,7 +17,7 @@ _Last updated: 13 December 2026_
 | 5 | Hiscores adapter with fixtures | **Done**: JSON endpoint, name-based mapping, retry with jitter, circuit breaker, 15-minute cache, synthetic fixtures (ranked, unranked, 404, malformed) |
 | 6 | `importHiscores` callable | **Done, deployed to dev**: Auth required, Zod-validated, per-uid rate limit, character limit, rename history, config-driven App Check; 10 emulator tests and an emulator smoke test over HTTP |
 | 7 | Expo shell: sign-in, RSN entry, skills screen | **Done; boots on the iOS simulator (iPhone 17, iOS 26.5, Expo Go) to the sign-in screen**: email sign-in, auth-guarded routes, add character, skills grid with source, freshness, offline, stale, unranked, loading and error states, pull-to-refresh, rename on 404 |
-| 8 | RuneLite Stage 1 local spike | **Built, awaiting in-game run**: dev-only read-only plugin against RuneLite 1.13.10; API signatures verified with `javap` and recorded in ADR-001 (`getAccountHash()` is a `long` on `OAuthApi`, which `Client` extends); 7 JUnit tests. Rob runs `./gradlew run` and logs in to record the in-game findings |
+| 8 | RuneLite Stage 1 local spike | **Run in game (14 December 2026)**; bank and world hop still to observe. Findings in ADR-001, notably: the account hash is **not** reset to `-1` on logout, and `LOGGED_IN` also fires after mid-session loading screens, so the sync plugin must track sessions from game-state transitions. Inventory, equipment and all 24 skills arrive automatically on login |
 | 9 | Setup docs and report | **Done** (`README.md`, this file) |
 | — | Dex search over cached reference data (SPEC §17) | **Done for items**, deployed: daily `refreshReferenceItems` (prices API v2 `/mapping`, 4,682 items) into versioned chunks (ADR-007); local search (exact, prefix, word, substring, item ID) with a members filter; item detail with wiki link and licence attribution. Monsters and quests are not covered yet |
 
@@ -79,7 +79,7 @@ Remaining Phase 1 scope: the in-game spike run (Rob), and iOS/Android internal b
 ## Next steps
 
 1. Rob tries the full flow on the simulator: add character, refresh, Dex search, sign out.
-2. Rob runs the RuneLite spike (`integrations/runelite/README.md`) and shares the `[RuneDex spike]` log lines; record the findings in ADR-001.
+2. Next time Rob is near a bank (and optionally hops worlds) in the spike client, record those two findings in ADR-001.
 3. Dex: monsters and quests; GE market prices (`/latest`) as a separate slice with a cost review.
 4. EAS development build (also needed for Google and Apple sign-in) for iOS and Android internal testing (Phase 1 exit criterion).
 
@@ -109,3 +109,4 @@ Remaining Phase 1 scope: the in-game spike run (Rob), and iOS/Android internal b
 | Simulator (watch-mode Metro) | Session persisted across reload; Dex shows 4,682 items with attribution; item 10344 detail matches the source data |
 | `./gradlew build` (integrations/runelite) | Builds against RuneLite 1.13.10; 7 JUnit tests pass |
 | `git push -u origin feat/phase-1-foundations` | Pushed (repository is public) |
+| RuneLite spike in game (Rob, development client) | Login, equip/unequip, inventory moves, XP and logout observed; findings recorded in ADR-001 |

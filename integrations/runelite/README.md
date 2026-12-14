@@ -14,7 +14,9 @@ cd integrations/runelite
 ./gradlew run    # launches the RuneLite development client with the spike loaded
 ```
 
-Log in following RuneLite's [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) guide for development clients. RuneDex never sees your credentials.
+Log in inside the development client, following RuneLite's [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) guide (edited 27 October 2026): click the Jagex auth panel button in the sidebar, choose **Add Jagex Account**, complete the Jagex login window, select the character and press **Play Now**. Log out of any other RuneLite first. The older `--insecure-write-credentials` / `credentials.properties` method is no longer used. RuneDex never sees your credentials.
+
+On macOS with Java 17+, the `run` task adds `--add-exports java.desktop/com.apple.eawt=ALL-UNNAMED`; without it RuneLite fails at startup with an `IllegalAccessError`.
 
 Output appears in the terminal and in `~/.runelite/logs/client.log`. Filter it with:
 
