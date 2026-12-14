@@ -72,7 +72,7 @@ ADR-008 has the data source and exactly what the planner claims.
 
 ## Android development build (14 December 2026)
 
-Submitted to EAS (`6b2eee83-820a-4602-9c8c-dd815da84058`, internal APK, development client). EAS generated and holds the Android keystore. Status is in the build list on expo.dev.
+Built on EAS (`6b2eee83-820a-4602-9c8c-dd815da84058`, finished 22:55): an internal APK with the development client. EAS generated and holds the Android keystore. Not yet installed on a device: the local Pixel 9 Pro XL emulator is missing its Android 35 system image, and there is no SDK command-line tool to add it.
 
 ## Redesign: "Parchment & gold" (14 December 2026)
 
