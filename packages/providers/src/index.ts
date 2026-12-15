@@ -9,3 +9,5 @@ export * from './hiscores/client';
 export * from './resilientGet';
 export * from './pricesWiki/client';
 export * from './wiki/skillCalc';
+export * from './wiki/quests';
+export * from './wiki/wikitext';

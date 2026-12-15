@@ -6,7 +6,16 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { SKILL_KEYS } from '@runedex/contracts';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  arrayRemove,
+  arrayUnion,
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { ALICE_UID, BOB_UID, aliceCharacter } from '../fixtures/users';
 
@@ -152,5 +161,63 @@ describe('firestore rules: goals (client-written, validated)', () => {
     const ref = doc(aliceDb(), `${GOALS}/g1`);
     await setDoc(ref, validGoal());
     await assertSucceeds(deleteDoc(ref));
+  });
+});
+
+describe('firestore rules: quest marks (client-written, validated)', () => {
+  const MARKS = `users/${ALICE_UID}/characters/c1/progress/questMarks`;
+  const marks = (overrides: Record<string, unknown> = {}) => ({
+    completed: ['Synthetic Prequel'],
+    updatedAt: serverTimestamp(),
+    schemaVersion: 1,
+    ...overrides,
+  });
+  const aliceDb = () => env.authenticatedContext(ALICE_UID).firestore();
+
+  it('lets the owner mark and unmark quests with merged array updates', async () => {
+    const ref = doc(aliceDb(), MARKS);
+    await assertSucceeds(setDoc(ref, marks()));
+    await assertSucceeds(
+      setDoc(
+        ref,
+        {
+          completed: arrayUnion('Synthetic Sequel'),
+          updatedAt: serverTimestamp(),
+          schemaVersion: 1,
+        },
+        { merge: true },
+      ),
+    );
+    await assertSucceeds(
+      updateDoc(ref, { completed: arrayRemove('Synthetic Prequel'), updatedAt: serverTimestamp() }),
+    );
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it.each([
+    [
+      'a list that is too long',
+      { completed: Array.from({ length: 501 }, (_, index) => `Q${index}`) },
+    ],
+    ['a completed value that is not a list', { completed: 'Synthetic Prequel' }],
+    ['an unexpected field', { source: 'runelite' }],
+    ['a client-chosen timestamp', { updatedAt: new Date('2020-01-01') }],
+    ['a different schema version', { schemaVersion: 2 }],
+  ])('rejects %s', async (_label, overrides) => {
+    await assertFails(setDoc(doc(aliceDb(), MARKS), marks(overrides)));
+  });
+
+  it("denies writing another user's marks, or marks for a missing character", async () => {
+    const bobDb = env.authenticatedContext(BOB_UID).firestore();
+    await assertFails(setDoc(doc(bobDb, MARKS), marks()));
+    await assertFails(
+      setDoc(doc(aliceDb(), `users/${ALICE_UID}/characters/missing/progress/questMarks`), marks()),
+    );
+  });
+
+  it('keeps the rest of the progress collection server-only', async () => {
+    await assertFails(
+      setDoc(doc(aliceDb(), `users/${ALICE_UID}/characters/c1/progress/current`), marks()),
+    );
   });
 });

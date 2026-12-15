@@ -12,5 +12,6 @@ Check these before re-deciding anything. Each record states its status: Proposed
 | [ADR-006](ADR-006-sign-in-method.md) | Sign-in method for Phase 1 | Accepted |
 | [ADR-007](ADR-007-reference-data-storage.md) | Reference data storage and licensing | Accepted |
 | [ADR-008](ADR-008-skill-planner-data.md) | Skill planner data and claims | Accepted |
+| [ADR-009](ADR-009-quest-planner-data.md) | Quest planner data and quest completion | Accepted |
 
 New records use the next number and this shape: Status, Date, Context, Decision, Consequences, Verification still needed.

@@ -15,8 +15,8 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Goals are the only client-written data. Every write is validated here; keep the skill
-    // list in sync with packages/contracts skills.ts (rules tests check every skill).
+    // Goals and quest marks are the only client-written data. Every write is validated here;
+    // keep the skill list in sync with packages/contracts skills.ts (rules tests check every skill).
     function isSkill(value) {
       return value in ['attack', 'defence', 'strength', 'hitpoints', 'ranged', 'prayer', 'magic', 'cooking', 'woodcutting', 'fletching', 'fishing', 'firemaking', 'crafting', 'smithing', 'mining', 'herblore', 'agility', 'thieving', 'slayer', 'farming', 'runecraft', 'hunter', 'construction', 'sailing'];
     }
@@ -40,6 +40,25 @@ service cloud.firestore {
         && isValidGoal(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.skill == resource.data.skill;
+      allow delete: if isOwner(uid);
+    }
+
+    // Quests the player marked as done (ADR-009). Titles are free strings: the app ignores
+    // any that are not in the reference quest list. Keep the limit in sync with
+    // MAX_MARKED_QUESTS in packages/contracts quests.ts.
+    function isValidQuestMarks(data) {
+      return data.keys().hasOnly(['completed', 'updatedAt', 'schemaVersion'])
+        && data.keys().hasAll(['completed', 'updatedAt', 'schemaVersion'])
+        && data.completed is list
+        && data.completed.size() <= 500
+        && data.updatedAt == request.time
+        && data.schemaVersion == 1;
+    }
+
+    match /users/{uid}/characters/{characterId}/progress/questMarks {
+      allow create, update: if isOwner(uid)
+        && exists(/databases/$(database)/documents/users/$(uid)/characters/$(characterId))
+        && isValidQuestMarks(request.resource.data);
       allow delete: if isOwner(uid);
     }
 
