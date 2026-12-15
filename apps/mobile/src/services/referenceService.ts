@@ -1,10 +1,14 @@
 import {
+  questsDocumentSchema,
+  questsManifestSchema,
   referenceItemChunkSchema,
   referenceManifestSchema,
   skillActionsDocumentSchema,
   skillActionsManifestSchema,
+  type QuestsManifest,
   type ReferenceItem,
   type ReferenceManifest,
+  type ReferenceQuest,
   type SkillAction,
   type SkillActionsManifest,
   type SkillKey,
@@ -109,4 +113,45 @@ export async function loadSkillActions(version: string, skill: SkillKey): Promis
   );
   if (!snapshot.exists()) throw new Error('Skill actions missing');
   return skillActionsDocumentSchema.parse(snapshot.data()).actions;
+}
+
+const QUESTS_MANIFEST_PATH = 'referenceIndexes/quests';
+
+/** Live manifest for wiki quest data (ADR-009). `null` until the first server sync. */
+export function subscribeToQuestsManifest(
+  onNext: (snapshot: Snapshot<QuestsManifest | null>) => void,
+  onError: (error: Error) => void,
+): () => void {
+  return onSnapshot(
+    doc(firebase().db, QUESTS_MANIFEST_PATH),
+    // Metadata changes too, so `fromCache` flips to false once the server confirms the data.
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      try {
+        const data = snapshot.data();
+        onNext({
+          data: data
+            ? questsManifestSchema.parse({
+                currentVersion: data.currentVersion,
+                questCount: data.questCount,
+                source: data.source,
+                licence: data.licence,
+                fetchedAt: toIso(data.fetchedAt),
+              })
+            : null,
+          fromCache: snapshot.metadata.fromCache,
+        });
+      } catch (error) {
+        onError(error instanceof Error ? error : new Error('Invalid quests manifest'));
+      }
+    },
+    onError,
+  );
+}
+
+/** Every released quest for a manifest version (about 95 KB; cached offline). */
+export async function loadQuests(version: string): Promise<ReferenceQuest[]> {
+  const snapshot = await getDoc(doc(firebase().db, QUESTS_MANIFEST_PATH, 'versions', version));
+  if (!snapshot.exists()) throw new Error('Quest data missing');
+  return questsDocumentSchema.parse(snapshot.data()).quests;
 }

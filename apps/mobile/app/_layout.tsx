@@ -59,6 +59,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
             <Stack.Screen name="credits" options={{ presentation: 'modal' }} />
             <Stack.Screen name="dex/item/[id]" />
+            <Stack.Screen name="dex/quest/[number]" />
             <Stack.Screen name="pair" options={{ presentation: 'modal' }} />
             <Stack.Screen name="goals/new" options={{ presentation: 'modal' }} />
             <Stack.Screen name="goals/[id]" />

@@ -1,6 +1,6 @@
 # RuneDex — Status
 
-_Last updated: 14 December 2026_
+_Last updated: 15 December 2026_
 
 ## Current phase
 
@@ -69,6 +69,36 @@ ADR-008 has the data source and exactly what the planner claims.
   - checked on the simulator against live dev data: an Attack goal (combat plan) and a temporary Woodcutting goal, since deleted
 - **Fix found while checking:** the "You are offline" banner stayed up while online. Listeners did not ask for metadata changes, so Firestore never reported that the server had confirmed cached data. The character, state and reference listeners now use `includeMetadataChanges`.
 - **Tests:** 17 parser and client tests, 3 sync emulator tests, 8 planner and combat tests, and 6 app tests.
+
+## Phase 3 third slice: quest planner (15 December 2026, deployed to dev)
+
+ADR-009 has the sources, parsing rules and what the planner claims.
+- **Data:** `refreshReferenceQuests` (daily at 04:30 Europe/London) reads the wiki's free-to-play and members quest lists and the `quest` Bucket table: three requests. The first run on dev published 202 entries, 192 quests plus the 10 Recipe for Disaster parts (version `5e9d4b9f07f0408c`), with no quest missing requirements data. Checked against the real data: 357 quest points in total, which matches the wiki, with no prerequisite cycles and no missing prerequisites.
+- **Domain (`packages/domain` quests):**
+  - checks each quest against levels, quests marked as done and quest points
+  - finds cycles and missing prerequisites
+  - plans the path to a quest: unfinished prerequisites in order, the highest level needed per skill, and the quest point shortfall
+- **Completion:** quests are marked as done in the app (`progress/questMarks`, client-written and validated by rules). Marking offers to include unfinished prerequisite quests.
+- **App:**
+  - Dex has **Items** and **Quests** sections; the quest list has search, filters (all, can start, done) and progress totals
+  - the quest detail screen (`dex/quest/[number]`) shows status, marking, the path to the quest, requirements and what the quest leads to
+  - each quest links to its wiki page, with the licence attribution and freshness
+- **Checked on the simulator against dev:**
+  - Animal Magnetism was locked by three prerequisite quests, and all four skill requirements were met.
+  - Temporary marks written to Rob's character turned it to "Can start" live. The marks were then deleted (404 afterwards).
+  - Dragon Slayer II showed 33 earlier quests.
+  - Not tapped on the simulator (no tap tool): the quest list and the in-app mark buttons. Component and rules tests cover them.
+- **Not done:** quest completion from the RuneLite plugin. Non-level requirements in the skill planner (the skill calculator data does not name quests).
+- **Tests:**
+
+  | Area | New tests |
+  |---|---|
+  | Provider | 17 parser and client tests, 3 wikitext tests |
+  | Domain | 12 tests |
+  | Contracts | 4 tests |
+  | Emulator (quest sync) | 4 tests |
+  | Emulator (quest marks rules) | 8 tests |
+  | App | 7 tests |
 
 ## Android development build (14 December 2026)
 
@@ -143,8 +173,9 @@ Original styling only (Jagex Fan Content Policy 6.1.3; see `docs/policy-review.m
 
 1. Install the Android development build on an emulator or phone and check it (closes the Phase 1 internal build exit criterion together with the iOS build). An iPhone device build needs Rob to run `eas build --profile development --platform ios` for Apple account sign-in.
 2. Next time Rob is near a bank (and optionally hops worlds) in the sync client, record those findings in ADR-001.
-3. Phase 3: quest and unlock planner (also adds non-level requirements to the skill planner), then gear comparisons and bank analysis.
-4. Dex: monsters and quests; GE market prices (`/latest`) as a separate slice with a cost review.
+3. Quest completion from the RuneLite plugin: verify the quest state API, add quest states to the sync protocol, and keep manual marks as the fallback for unpaired characters.
+4. Phase 3: gear comparisons, then bank analysis.
+5. Dex: monsters; GE market prices (`/latest`) as a separate slice with a cost review.
 
 ## Running locally against emulators
 
