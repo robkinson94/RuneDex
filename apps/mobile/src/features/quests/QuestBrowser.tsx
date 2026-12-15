@@ -1,5 +1,6 @@
 import type { ReferenceQuest } from '@runedex/contracts';
 import { FlashList } from '@shopify/flash-list';
+import { formatDistanceToNowStrict } from 'date-fns';
 import { useRouter } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -13,7 +14,13 @@ import { useNow } from '@/hooks/useNow';
 import { useQuestPlanner } from '@/hooks/useQuestPlanner';
 import { useTheme } from '@/theme';
 import { describeFreshness } from '@/utils/freshness';
-import { QUEST_FILTERS, searchQuests, type QuestFilter } from '@/utils/questView';
+import {
+  QUEST_FILTERS,
+  displayStatus,
+  searchQuests,
+  type QuestDisplayStatus,
+  type QuestFilter,
+} from '@/utils/questView';
 import { QuestRow } from './QuestRow';
 
 /** Reference data changes slowly; label it stale only after two days. */
@@ -51,10 +58,13 @@ export function QuestBrowser() {
     if (!ready || !characterProgress) return null;
     const whole = ready.quests.filter((quest) => quest.partOf === null);
     const done = whole.filter((quest) => characterProgress.progress.completed.has(quest.title));
+    const source = characterProgress.sync
+      ? `Synced from RuneLite ${formatDistanceToNowStrict(new Date(characterProgress.sync.observedAt), { addSuffix: true })}.`
+      : 'From quests you marked as done.';
     return (
-      `${numberFormat.format(done.length)} of ${numberFormat.format(whole.length)} quests marked ` +
-      `as done · ${numberFormat.format(characterProgress.questPoints)} of ` +
-      `${numberFormat.format(ready.totalQuestPoints)} quest points`
+      `${numberFormat.format(done.length)} of ${numberFormat.format(whole.length)} quests done · ` +
+      `${numberFormat.format(characterProgress.questPoints)} of ` +
+      `${numberFormat.format(ready.totalQuestPoints)} quest points. ${source}`
     );
   }, [ready, characterProgress]);
 
@@ -62,6 +72,11 @@ export function QuestBrowser() {
     ? describeFreshness(ready.fetchedAt, now, REFERENCE_STALE_AFTER_MS)
     : null;
   const hasQuery = deferredQuery.trim().length > 0;
+  const rowStatus = (title: string): QuestDisplayStatus | null => {
+    const status = characterProgress?.evaluations.get(title)?.status;
+    if (!status) return null;
+    return displayStatus(status, characterProgress?.sync?.states.get(title) === 'inProgress');
+  };
   const openQuest = (quest: ReferenceQuest) =>
     router.push({ pathname: '/dex/quest/[number]', params: { number: quest.number } });
 
@@ -98,16 +113,16 @@ export function QuestBrowser() {
             {summary}
           </Text>
         ) : null}
-        {ready && !characterProgress && !ready.marksError ? (
+        {ready && !characterProgress && !ready.progressError ? (
           <Banner
             tone="info"
             message="Add a character to see which quests you can start and mark the ones you have done."
           />
         ) : null}
-        {ready?.marksError ? (
+        {ready?.progressError ? (
           <Banner
             tone="warning"
-            message="Could not load the quests you marked as done, so statuses are hidden."
+            message="Could not load your quest progress, so statuses are hidden."
           />
         ) : null}
         {ready?.fromCache ? (
@@ -139,11 +154,7 @@ export function QuestBrowser() {
           data={results}
           keyExtractor={(quest) => quest.number}
           renderItem={({ item }) => (
-            <QuestRow
-              quest={item}
-              status={characterProgress?.evaluations.get(item.title)?.status ?? null}
-              onPress={openQuest}
-            />
+            <QuestRow quest={item} status={rowStatus(item.title)} onPress={openQuest} />
           )}
           ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
           keyboardShouldPersistTaps="handled"

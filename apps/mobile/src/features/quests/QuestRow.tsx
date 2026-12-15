@@ -1,15 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReferenceQuest } from '@runedex/contracts';
-import type { QuestStatus } from '@runedex/domain';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/theme';
-import { STATUS_LABELS, questDetail, questName } from '@/utils/questView';
+import { STATUS_LABELS, questDetail, questName, type QuestDisplayStatus } from '@/utils/questView';
 import { QuestStatusBadge } from './QuestStatusBadge';
 
 interface QuestRowProps {
   quest: ReferenceQuest;
   /** Null when no character is selected. */
-  status: QuestStatus | null;
+  status: QuestDisplayStatus | null;
   onPress: (quest: ReferenceQuest) => void;
 }
 

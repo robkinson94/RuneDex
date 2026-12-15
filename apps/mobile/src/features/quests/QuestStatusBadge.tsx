@@ -1,10 +1,9 @@
-import type { QuestStatus } from '@runedex/domain';
 import { Text, View } from 'react-native';
 import { useTheme } from '@/theme';
-import { STATUS_LABELS } from '@/utils/questView';
+import { STATUS_LABELS, type QuestDisplayStatus } from '@/utils/questView';
 
 interface QuestStatusBadgeProps {
-  status: QuestStatus;
+  status: QuestDisplayStatus;
 }
 
 /** Compact status pill; the colour repeats the word, it never replaces it. */
@@ -16,6 +15,7 @@ export function QuestStatusBadge({ status }: QuestStatusBadgeProps) {
     ready: colours.accent,
     blocked: colours.textSecondary,
     unknown: colours.warning,
+    inProgress: colours.textPrimary,
   }[status];
   return (
     <View

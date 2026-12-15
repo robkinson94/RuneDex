@@ -9,13 +9,15 @@ import { RequirementRow } from './RequirementRow';
 interface QuestPathViewProps {
   path: QuestPath;
   onOpenQuest: (title: string) => void;
+  /** Whether RuneLite reports the quest as started. */
+  isStarted?: (title: string) => boolean;
 }
 
 const SHORT_LIST = 6;
 const numberFormat = new Intl.NumberFormat('en-GB');
 
 /** What stands between the player and a quest, prerequisites first (SPEC §12). */
-export function QuestPathView({ path, onOpenQuest }: QuestPathViewProps) {
+export function QuestPathView({ path, onOpenQuest, isStarted = () => false }: QuestPathViewProps) {
   const theme = useTheme();
   const { colours } = theme;
   const [showAll, setShowAll] = useState(false);
@@ -44,8 +46,8 @@ export function QuestPathView({ path, onOpenQuest }: QuestPathViewProps) {
             Quests to do first
           </Text>
           <Text style={[theme.typography.caption, { color: colours.textSecondary }]}>
-            {questsToDo.length} not marked as done, in an order that works: each comes after the
-            quests it needs.
+            {questsToDo.length} not done yet, in an order that works: each comes after the quests it
+            needs.
           </Text>
           {shown.map((quest, index) => {
             const { name, partOf } = questName(quest);
@@ -54,7 +56,11 @@ export function QuestPathView({ path, onOpenQuest }: QuestPathViewProps) {
                 key={quest.title}
                 status="unmet"
                 title={`${index + 1}. ${name}`}
-                detail={partOf ? `Part of ${partOf}` : null}
+                detail={
+                  [isStarted(quest.title) ? 'Started' : null, partOf ? `Part of ${partOf}` : null]
+                    .filter((part): part is string => part !== null)
+                    .join(' · ') || null
+                }
                 onPress={() => onOpenQuest(quest.title)}
               />
             );

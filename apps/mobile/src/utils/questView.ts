@@ -1,6 +1,8 @@
 import {
   SKILLS,
   type CharacterState,
+  type ObservedQuestProgress,
+  type QuestProgressState,
   type ReferenceQuest,
   type SkillKey,
 } from '@runedex/contracts';
@@ -51,12 +53,41 @@ export function questDetail(quest: ReferenceQuest): string {
   return parts.filter((part): part is string => part !== null).join(' · ');
 }
 
-export const STATUS_LABELS: Readonly<Record<QuestStatus, string>> = {
+/** Domain status plus "started", which only RuneLite sync can report. */
+export type QuestDisplayStatus = QuestStatus | 'inProgress';
+
+export const STATUS_LABELS: Readonly<Record<QuestDisplayStatus, string>> = {
   done: 'Done',
   ready: 'Can start',
   blocked: 'Locked',
   unknown: 'Check',
+  inProgress: 'Started',
 };
+
+export function displayStatus(status: QuestStatus, started: boolean): QuestDisplayStatus {
+  return started && status !== 'done' ? 'inProgress' : status;
+}
+
+/** Quest states from RuneLite by wiki title. */
+export type ObservedStates = ReadonlyMap<string, QuestProgressState>;
+
+export function observedStates(progress: ObservedQuestProgress | null): ObservedStates | null {
+  return progress ? new Map(progress.quests.map(({ title, state }) => [title, state])) : null;
+}
+
+/**
+ * Quests known to be finished. RuneLite's report wins for every quest it covers (it reads the
+ * game); the player's marks fill in quests it does not know, and all quests when not synced.
+ */
+export function finishedTitles(
+  marked: ReadonlySet<string>,
+  observed: ObservedStates | null,
+): Set<string> {
+  const finished = new Set<string>();
+  for (const title of marked) if (!observed?.has(title)) finished.add(title);
+  for (const [title, state] of observed ?? []) if (state === 'finished') finished.add(title);
+  return finished;
+}
 
 /** Case-insensitive name search, then the status filter. Keeps release order. */
 export function searchQuests(
@@ -80,8 +111,14 @@ export interface RequirementText {
   detail: string | null;
 }
 
-/** Plain-English wording for one evaluated requirement. */
-export function describeRequirement(evaluated: EvaluatedRequirement): RequirementText {
+/**
+ * Plain-English wording for one evaluated requirement. `isSynced` says whether a quest's state
+ * came from RuneLite, which changes "not marked as done" (unknown) into "not done" (observed).
+ */
+export function describeRequirement(
+  evaluated: EvaluatedRequirement,
+  isSynced: (title: string) => boolean = () => false,
+): RequirementText {
   const { requirement, status, current } = evaluated;
   switch (requirement.kind) {
     case 'skill': {
@@ -98,12 +135,13 @@ export function describeRequirement(evaluated: EvaluatedRequirement): Requiremen
     }
     case 'quest': {
       const name = questName({ title: requirement.title, partOf: null }).name;
-      return { title: name, detail: status === 'met' ? 'Done' : 'Not marked as done' };
+      const notDone = isSynced(requirement.title) ? 'Not done' : 'Not marked as done';
+      return { title: name, detail: status === 'met' ? 'Done' : notDone };
     }
     case 'questPoints':
       return {
         title: `${numberFormat.format(requirement.points)} quest points`,
-        detail: `You have ${numberFormat.format(current ?? 0)} from quests marked as done`,
+        detail: `You have ${numberFormat.format(current ?? 0)} from quests done`,
       };
     case 'other':
       return { title: requirement.text, detail: null };
@@ -114,7 +152,7 @@ export function describeRequirement(evaluated: EvaluatedRequirement): Requiremen
 export function statusSentence(evaluation: QuestEvaluation): string {
   switch (evaluation.status) {
     case 'done':
-      return 'Marked as done.';
+      return 'Done.';
     case 'ready':
       return evaluation.uncheckedCount > 0
         ? 'You meet every requirement RuneDex can check. Check the others below.'

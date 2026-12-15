@@ -33,12 +33,20 @@ The quest and unlock planner (SPEC §12) needs every released quest, its require
   - The path to a quest lists the unfinished prerequisites in a valid order, the highest level still needed per skill, and any quest point shortfall. It does not rank by effort.
 - **Licence:** each quest links to its wiki page with the CC BY-NC-SA 3.0 attribution and freshness. As with ADR-007, it stays in the free tier until Phase 0 question 3 is answered.
 
+- **Quest sync (added 15 December 2026):**
+  - **Reading states:** the plugin reads every quest's state with RuneLite's `Quest#getState(Client)`. Checked with `javap` in RuneLite 1.13.10, this runs client script 4029 through `Client#runScript`, so it must run on the client thread. The plugin reads states from its `GameTick` handler, at most every 50 ticks (about 30 seconds), and uploads only when they change.
+  - **Telemetry:** the new `quests` kind carries `[{name, state}]`, using RuneLite's display names and states `notStarted`, `inProgress` and `finished`. It needs a new `quests` consent category, and pairings made before this change count as not consented.
+  - **Storage:** the server stores the full report at `progress/current` (server-written). It maps names to wiki titles: on 15 December 2026, 192 of RuneLite's 221 names match wiki titles exactly. The 10 Recipe for Disaster parts use a fixed alias table (`RUNELITE_QUEST_TITLE_ALIASES`). The remaining 19 are miniquests, which match no quest.
+  - **Precedence:** for every quest RuneLite reports, the synced state wins over marks. Marks fill in quests it does not report, and every quest when the character is not synced. Synced quests show "Started" or "Not done" and cannot be marked.
+
 ## Consequences
-- **Manual marking is a chore for established accounts.** Reading quest states from the plugin is the next step, and the marks document stays the fallback for unpaired characters.
+- **Manual marking is a chore for established accounts.** Quest sync covers paired characters, and marks remain the fallback for everyone else.
 - **Some requirements carry the wiki's caveats.** Requirements marked "bypassable" or "not necessary" still count as required, and their notes are shown next to them.
 - **Quest titles are the identifiers.** A wiki rename would orphan a mark. The app ignores marks that are not in the list.
 - **The skill planner still ignores non-level requirements.** Wiki skill calculator entries do not name the quests they need, so this planner cannot add them.
 
 ## Verification still needed
 - [ ] Written answer from Weird Gloop on paid-tier use of wiki-derived data (Phase 0 question 3).
-- [ ] Confirm that RuneLite's quest state API is suitable for the plugin, and on which thread it must run, before syncing quest completion.
+- [x] RuneLite's quest state API and threading, confirmed from the 1.13.10 bytecode (see above).
+- [ ] Rob runs the plugin in game with **Quests** shared after pairing again, and checks that states match the in-game quest list (including Recipe for Disaster parts).
+- [ ] Recheck the alias table when RuneLite or the wiki renames a quest.

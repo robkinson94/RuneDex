@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { subscribeToQuestMarks } from '@/services/questMarksService';
+import { subscribeToQuestMarks } from '@/services/questProgressService';
 import { useAuthStore } from '@/store/authStore';
 
 export type QuestMarksResult =

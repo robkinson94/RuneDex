@@ -1,5 +1,6 @@
 import { wikiPageUrl, type ReferenceQuest } from '@runedex/contracts';
 import { planQuest } from '@runedex/domain';
+import { formatDistanceToNowStrict } from 'date-fns';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
@@ -12,11 +13,17 @@ import { Skeleton } from '@/components/Skeleton';
 import { DexAttribution } from '@/features/dex/DexAttribution';
 import { useNow } from '@/hooks/useNow';
 import { useQuestPlanner, type QuestCharacterProgress } from '@/hooks/useQuestPlanner';
-import { markQuestsDone, unmarkQuests } from '@/services/questMarksService';
+import { markQuestsDone, unmarkQuests } from '@/services/questProgressService';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme';
 import { describeFreshness } from '@/utils/freshness';
-import { STATUS_LABELS, describeRequirement, questName, statusSentence } from '@/utils/questView';
+import {
+  STATUS_LABELS,
+  describeRequirement,
+  displayStatus,
+  questName,
+  statusSentence,
+} from '@/utils/questView';
 import { QuestPathView } from './QuestPathView';
 import { RequirementRow } from './RequirementRow';
 
@@ -64,7 +71,15 @@ function QuestProgressPanel({
   if (!evaluation || !path) return null;
 
   const done = evaluation.status === 'done';
-  const earlier = path.questsToDo.map((entry) => entry.title);
+  const sync = characterProgress.sync;
+  const syncedState = sync?.states.get(quest.title) ?? null;
+  const status = displayStatus(evaluation.status, syncedState === 'inProgress');
+  const sentence =
+    status === 'inProgress' ? 'Started in the game, not finished yet.' : statusSentence(evaluation);
+  // Synced quests cannot be marked: the game's state wins (ADR-009).
+  const earlier = path.questsToDo
+    .map((entry) => entry.title)
+    .filter((title) => !sync?.states.has(title));
   const characterId = characterProgress.character.id;
 
   const save = (action: () => Promise<void>) => {
@@ -90,18 +105,20 @@ function QuestProgressPanel({
   return (
     <>
       <Frame variant="gold" accessible={false} innerStyle={{ gap: theme.spacing.sm }}>
-        <View
-          accessible
-          accessibilityLabel={`${STATUS_LABELS[evaluation.status]}. ${statusSentence(evaluation)}`}
-        >
+        <View accessible accessibilityLabel={`${STATUS_LABELS[status]}. ${sentence}`}>
           <Text style={[theme.typography.subtitle, { color: theme.colours.accent }]}>
-            {STATUS_LABELS[evaluation.status]}
+            {STATUS_LABELS[status]}
           </Text>
           <Text style={[theme.typography.body, { color: theme.colours.textSecondary }]}>
-            {statusSentence(evaluation)}
+            {sentence}
           </Text>
         </View>
-        {done ? (
+        {sync && syncedState ? (
+          <Text style={[theme.typography.caption, { color: theme.colours.textSecondary }]}>
+            Synced from RuneLite{' '}
+            {formatDistanceToNowStrict(new Date(sync.observedAt), { addSuffix: true })}.
+          </Text>
+        ) : done ? (
           <Button variant="secondary" label="Unmark as done" loading={saving} onPress={unmark} />
         ) : earlier.length > 0 ? (
           <>
@@ -131,7 +148,13 @@ function QuestProgressPanel({
         ) : null}
       </Frame>
 
-      {!done ? <QuestPathView path={path} onOpenQuest={onOpenQuest} /> : null}
+      {!done ? (
+        <QuestPathView
+          path={path}
+          onOpenQuest={onOpenQuest}
+          isStarted={(title) => sync?.states.get(title) === 'inProgress'}
+        />
+      ) : null}
     </>
   );
 }
@@ -243,8 +266,8 @@ export function QuestDetailScreen() {
           <Banner
             tone="info"
             message={
-              ready.marksError
-                ? 'Could not load the quests you marked as done, so requirements are not checked.'
+              ready.progressError
+                ? 'Could not load your quest progress, so requirements are not checked.'
                 : 'Add a character to check these requirements against your levels.'
             }
           />
@@ -267,7 +290,10 @@ export function QuestDetailScreen() {
                 status: requirement.kind === 'other' ? 'unchecked' : 'unknown',
                 current: null,
               };
-              const text = describeRequirement(evaluated);
+              const text = describeRequirement(
+                evaluated,
+                (title) => characterProgress?.sync?.states.has(title) ?? false,
+              );
               return (
                 <RequirementRow
                   key={`${requirement.kind}-${index}`}

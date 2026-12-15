@@ -88,7 +88,26 @@ ADR-009 has the sources, parsing rules and what the planner claims.
   - Temporary marks written to Rob's character turned it to "Can start" live. The marks were then deleted (404 afterwards).
   - Dragon Slayer II showed 33 earlier quests.
   - Not tapped on the simulator (no tap tool): the quest list and the in-app mark buttons. Component and rules tests cover them.
-- **Not done:** quest completion from the RuneLite plugin. Non-level requirements in the skill planner (the skill calculator data does not name quests).
+- **Not done:** non-level requirements in the skill planner (the skill calculator data does not name quests).
+
+### Quest sync from RuneLite (15 December 2026, sync API deployed to dev)
+- **Plugin:**
+  - has a new **Quests** share option
+  - reads every quest state on the client thread about every 30 seconds after the login snapshot
+  - sends a `quests` message only when something changed
+  - shows a chat message if the pairing predates quest consent
+- **Server:** stores the report at `progress/current`, with Recipe for Disaster parts mapped to wiki titles (ADR-009).
+- **App:**
+  - synced states win over marks; marks fill the gaps
+  - synced quests show "Started", "Done" or "Not done", with "Synced from RuneLite …", and cannot be marked
+  - the list summary says where the progress came from
+- **Checked:**
+  - Plugin build and JUnit tests pass, including 2 new payload tests and the consent test.
+  - 2 new emulator ingest tests: storage and mapping, and consent.
+  - 3 new contract tests and 3 new app tests.
+  - On the simulator, a temporary synced report on Rob's character showed the new states; it was deleted afterwards (404).
+  - Not yet run in game.
+- **Needs Rob:** in the RuneLite dev client, tick **Quests** under Share, create a new pairing code in the app and pair again (the old pairing has no quest consent), then log in and compare RuneDex with the in-game quest list.
 - **Tests:**
 
   | Area | New tests |
@@ -173,7 +192,7 @@ Original styling only (Jagex Fan Content Policy 6.1.3; see `docs/policy-review.m
 
 1. Install the Android development build on an emulator or phone and check it (closes the Phase 1 internal build exit criterion together with the iOS build). An iPhone device build needs Rob to run `eas build --profile development --platform ios` for Apple account sign-in.
 2. Next time Rob is near a bank (and optionally hops worlds) in the sync client, record those findings in ADR-001.
-3. Quest completion from the RuneLite plugin: verify the quest state API, add quest states to the sync protocol, and keep manual marks as the fallback for unpaired characters.
+3. Rob: re-pair with **Quests** shared and check quest sync in game (ADR-009 verification).
 4. Phase 3: gear comparisons, then bank analysis.
 5. Dex: monsters; GE market prices (`/latest`) as a separate slice with a cost review.
 

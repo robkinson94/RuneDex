@@ -1,4 +1,10 @@
-import { FIRESTORE_SCHEMA_VERSION, questMarksSchema, type QuestMarks } from '@runedex/contracts';
+import {
+  FIRESTORE_SCHEMA_VERSION,
+  observedQuestProgressSchema,
+  questMarksSchema,
+  type ObservedQuestProgress,
+  type QuestMarks,
+} from '@runedex/contracts';
 import {
   arrayRemove,
   arrayUnion,
@@ -11,8 +17,47 @@ import {
 import type { Snapshot } from './characterService';
 import { firebase } from './firebase';
 
+function progressDoc(uid: string, characterId: string, id: 'questMarks' | 'current') {
+  return doc(firebase().db, 'users', uid, 'characters', characterId, 'progress', id);
+}
+
 function questMarksDoc(uid: string, characterId: string) {
-  return doc(firebase().db, 'users', uid, 'characters', characterId, 'progress', 'questMarks');
+  return progressDoc(uid, characterId, 'questMarks');
+}
+
+/**
+ * Quest states RuneLite reported for one character (server-written, ADR-009). `null` until the
+ * plugin has sent them, or when quest sharing is off.
+ */
+export function subscribeToObservedQuests(
+  uid: string,
+  characterId: string,
+  onNext: (snapshot: Snapshot<ObservedQuestProgress | null>) => void,
+  onError: (error: Error) => void,
+): () => void {
+  return onSnapshot(
+    progressDoc(uid, characterId, 'current'),
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      try {
+        const data = snapshot.data();
+        const observedAt = data?.observedAt;
+        onNext({
+          data:
+            data && observedAt instanceof Timestamp
+              ? observedQuestProgressSchema.parse({
+                  quests: data.quests,
+                  observedAt: observedAt.toDate().toISOString(),
+                })
+              : null,
+          fromCache: snapshot.metadata.fromCache,
+        });
+      } catch (error) {
+        onError(error instanceof Error ? error : new Error('Invalid quest progress'));
+      }
+    },
+    onError,
+  );
 }
 
 /** Quests the player marked as done for one character. No document means none marked. */

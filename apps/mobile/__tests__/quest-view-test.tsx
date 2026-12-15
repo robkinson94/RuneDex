@@ -6,7 +6,10 @@ import { QuestRow } from '@/features/quests/QuestRow';
 import { ThemeProvider } from '@/theme';
 import {
   describeRequirement,
+  displayStatus,
+  finishedTitles,
   levelsFromState,
+  observedStates,
   questName,
   searchQuests,
   statusSentence,
@@ -98,17 +101,51 @@ describe('quest view helpers', () => {
     const evaluation = evaluateQuests(QUESTS, progress(['Synthetic Prequel'], 30)).get(
       'Synthetic Sequel',
     );
-    const texts = evaluation?.requirements.map(describeRequirement);
+    const texts = evaluation?.requirements.map((entry) => describeRequirement(entry));
     expect(texts).toEqual([
       { title: 'Synthetic Prequel', detail: 'Done' },
       {
         title: 'Level 40 Agility',
         detail: 'You have 30 · boostable · not needed to start · (47 is recommended)',
       },
-      { title: '5 quest points', detail: 'You have 1 from quests marked as done' },
+      { title: '5 quest points', detail: 'You have 1 from quests done' },
       { title: 'The ability to defeat a level 80 synthetic monster', detail: null },
     ]);
     expect(evaluation && statusSentence(evaluation)).toBe('2 requirements not met yet.');
+  });
+});
+
+describe('synced quest states', () => {
+  it('lets RuneLite win for the quests it reports and marks fill in the rest', () => {
+    const observed = observedStates({
+      quests: [
+        { title: 'Synthetic Prequel', state: 'notStarted' },
+        { title: 'Synthetic Sequel', state: 'finished' },
+      ],
+      observedAt: '2026-12-15T09:00:00.000Z',
+    });
+    const finished = finishedTitles(
+      new Set(['Synthetic Prequel', 'Synthetic Unreported']),
+      observed,
+    );
+    expect([...finished].sort()).toEqual(['Synthetic Sequel', 'Synthetic Unreported']);
+    expect([...finishedTitles(new Set(['Synthetic Prequel']), null)]).toEqual([
+      'Synthetic Prequel',
+    ]);
+  });
+
+  it('shows started quests as started unless they are done', () => {
+    expect(displayStatus('blocked', true)).toBe('inProgress');
+    expect(displayStatus('done', true)).toBe('done');
+    expect(displayStatus('ready', false)).toBe('ready');
+  });
+
+  it('says "not done" for synced quests instead of "not marked as done"', () => {
+    const evaluation = evaluateQuests(QUESTS, progress([], 50)).get('Synthetic Sequel');
+    const prerequisite = evaluation?.requirements[0];
+    if (!prerequisite) throw new Error('Expected a requirement');
+    expect(describeRequirement(prerequisite, () => true).detail).toBe('Not done');
+    expect(describeRequirement(prerequisite).detail).toBe('Not marked as done');
   });
 });
 
