@@ -44,11 +44,17 @@ public interface RuneDexSyncConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(keyName = "shareQuests", name = "Quests", description = "Share which quests you have started and finished", section = SHARE_SECTION, position = 5)
+	default boolean shareQuests()
+	{
+		return false;
+	}
+
 	@ConfigItem(
 		keyName = PAIRING_CODE,
 		name = "Pairing code",
 		description = "The 8-character code shown in the RuneDex app under Character, Pair RuneLite",
-		position = 5
+		position = 6
 	)
 	default String pairingCode()
 	{
@@ -60,7 +66,7 @@ public interface RuneDexSyncConfig extends Config
 		name = "Sync with RuneDex",
 		description = "Send the data you chose to share to your RuneDex account",
 		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
-		position = 6
+		position = 7
 	)
 	default boolean syncEnabled()
 	{

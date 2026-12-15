@@ -83,11 +83,43 @@ public class SyncPayloadsTest
 	@Test
 	public void pairRequestStatesConsentExplicitly()
 	{
-		JsonObject body = SyncPayloads.pairRequest("AB2CD3EF", "install-1", "0.1.0", true, true, false, false);
+		JsonObject body = SyncPayloads.pairRequest("AB2CD3EF", "install-1", "0.1.0", true, true, false, false,
+			true);
 		JsonObject consent = body.getAsJsonObject("consent");
 		assertTrue(consent.get("inventory").getAsBoolean());
 		assertFalse(consent.get("skills").getAsBoolean());
 		assertFalse(consent.get("bank").getAsBoolean());
+		assertTrue(consent.get("quests").getAsBoolean());
+	}
+
+	@Test
+	public void questStatesUseTheWireNames()
+	{
+		Map<String, String> states = new LinkedHashMap<>();
+		states.put("Synthetic Quest", "FINISHED");
+		states.put(" Synthetic Sequel ", "IN_PROGRESS");
+		states.put("Synthetic Saga", "NOT_STARTED");
+		JsonArray quests = SyncPayloads.quests(states);
+		assertEquals(3, quests.size());
+		assertEquals("Synthetic Quest", quests.get(0).getAsJsonObject().get("name").getAsString());
+		assertEquals("finished", quests.get(0).getAsJsonObject().get("state").getAsString());
+		assertEquals("Synthetic Sequel", quests.get(1).getAsJsonObject().get("name").getAsString());
+		assertEquals("inProgress", quests.get(1).getAsJsonObject().get("state").getAsString());
+		assertEquals("notStarted", quests.get(2).getAsJsonObject().get("state").getAsString());
+	}
+
+	@Test
+	public void questStatesSkipUnknownStatesBlankNamesAndRepeats()
+	{
+		Map<String, String> states = new LinkedHashMap<>();
+		states.put("Synthetic Quest", "FINISHED");
+		states.put("Synthetic Quest ", "NOT_STARTED");
+		states.put("Synthetic Future", "SOME_NEW_STATE");
+		states.put("  ", "FINISHED");
+		JsonArray quests = SyncPayloads.quests(states);
+		assertEquals(1, quests.size());
+		assertEquals("finished", quests.get(0).getAsJsonObject().get("state").getAsString());
+		assertEquals(quests, SyncPayloads.questsPayload(quests).getAsJsonArray("quests"));
 	}
 
 	@Test

@@ -69,6 +69,30 @@ export type TelemetrySkill = z.infer<typeof telemetrySkillSchema>;
 
 export const telemetrySkillsSchema = z.partialRecord(skillKeySchema, telemetrySkillSchema);
 
+/** Quest state as RuneLite reports it (net.runelite.api.QuestState, verified in 1.13.10). */
+export const questProgressStateSchema = z.enum(['notStarted', 'inProgress', 'finished']);
+export type QuestProgressState = z.infer<typeof questProgressStateSchema>;
+
+/** RuneLite 1.13.10 lists 221 quests and miniquests; leave room for new releases. */
+export const MAX_REPORTED_QUESTS = 400;
+
+/**
+ * Every quest the plugin's RuneLite version knows, by RuneLite's display name. Quests missing
+ * from the list (for example, released after that RuneLite version) are unknown, not unstarted.
+ */
+export const telemetryQuestsSchema = z
+  .array(
+    z.object({
+      name: z.string().trim().min(1).max(100),
+      state: questProgressStateSchema,
+    }),
+  )
+  .max(MAX_REPORTED_QUESTS)
+  .refine(
+    (quests) => new Set(quests.map((quest) => quest.name)).size === quests.length,
+    'Duplicate quest name',
+  );
+
 const RSN_MAX = 12;
 
 export const snapshotPayloadSchema = z.object({
@@ -125,6 +149,13 @@ export const telemetryEnvelopeSchema = z.discriminatedUnion('kind', [
       ...envelopeBase,
       kind: z.literal('bank'),
       payload: z.object({ slots: bankSlotsSchema }).strict(),
+    })
+    .strict(),
+  z
+    .object({
+      ...envelopeBase,
+      kind: z.literal('quests'),
+      payload: z.object({ quests: telemetryQuestsSchema }).strict(),
     })
     .strict(),
   z

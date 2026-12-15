@@ -22,6 +22,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
+import net.runelite.api.Quest;
 import net.runelite.api.Skill;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
@@ -49,8 +50,8 @@ import okhttp3.ResponseBody;
  * mode and is never distributed until the Plugin Hub question is answered.
  *
  * Read-only towards the game: it never sends input, changes menus or draws anything. With explicit
- * pairing and per-category consent, it uploads inventory, equipment, skills and bank contents to
- * the RuneDex ingest endpoint. It never writes to Firestore directly, and never logs the device
+ * pairing and per-category consent, it uploads inventory, equipment, skills, bank contents and
+ * quest states to the RuneDex ingest endpoint. It never writes to Firestore directly, and never logs the device
  * token, the account hash or item payloads.
  *
  * Threading: all sync state is touched only on the client thread. HTTP runs on OkHttp's pool via
@@ -102,6 +103,12 @@ public class RuneDexSyncPlugin extends Plugin
 	private JsonArray latestBank;
 	private Call pendingCall;
 	private static final int MAX_PENDING_MESSAGES = 5;
+	/** About 30 seconds; reading every quest state is a few hundred cheap client scripts. */
+	static final int QUEST_CHECK_TICKS = 50;
+	private int ticksUntilQuestCheck;
+	/** The last quest states queued for sending, so only changes are uploaded. */
+	private JsonArray latestQuests;
+	private boolean questConsentNoticeShown;
 	private final List<String> pendingMessages = new ArrayList<>();
 
 	@Provides
@@ -158,13 +165,15 @@ public class RuneDexSyncPlugin extends Plugin
 		{
 			return;
 		}
-		if (!(config.shareInventory() || config.shareEquipment() || config.shareSkills() || config.shareBank()))
+		if (!(config.shareInventory() || config.shareEquipment() || config.shareSkills() || config.shareBank()
+			|| config.shareQuests()))
 		{
 			chat("Choose at least one thing to share before pairing.");
 			return;
 		}
 		JsonObject body = SyncPayloads.pairRequest(code, config.installationId(), PLUGIN_VERSION,
-			config.shareInventory(), config.shareEquipment(), config.shareSkills(), config.shareBank());
+			config.shareInventory(), config.shareEquipment(), config.shareSkills(), config.shareBank(),
+			config.shareQuests());
 		post("/v1/pair", body, null, response -> {
 			String token = response.has("deviceToken") ? response.get("deviceToken").getAsString() : "";
 			if (token.isEmpty())
@@ -288,8 +297,33 @@ public class RuneDexSyncPlugin extends Plugin
 		}
 
 		long now = System.currentTimeMillis();
+		checkQuests(now);
 		Optional<SyncScheduler.Category> next = scheduler.next(now);
 		next.ifPresent(this::send);
+	}
+
+	/**
+	 * Reads every quest state on the client thread (Quest#getState runs a client script) and
+	 * queues an upload when anything changed. Starts once the login snapshot has gone out.
+	 */
+	private void checkQuests(long now)
+	{
+		if (!config.shareQuests() || !scheduler.hasStarted() || --ticksUntilQuestCheck > 0)
+		{
+			return;
+		}
+		ticksUntilQuestCheck = QUEST_CHECK_TICKS;
+		Map<String, String> states = new LinkedHashMap<>();
+		for (Quest quest : Quest.values())
+		{
+			states.put(quest.getName(), quest.getState(client).name());
+		}
+		JsonArray quests = SyncPayloads.quests(states);
+		if (!quests.equals(latestQuests))
+		{
+			latestQuests = quests;
+			scheduler.markDirty(SyncScheduler.Category.QUESTS, now);
+		}
 	}
 
 	// ----- Sending -------------------------------------------------------------------------
@@ -342,6 +376,10 @@ public class RuneDexSyncPlugin extends Plugin
 			case BANK:
 				kind = "bank";
 				payload = SyncPayloads.slotsPayload(latestBank == null ? new JsonArray() : latestBank);
+				break;
+			case QUESTS:
+				kind = "quests";
+				payload = SyncPayloads.questsPayload(latestQuests == null ? new JsonArray() : latestQuests);
 				break;
 			default:
 				kind = "heartbeat";
@@ -396,6 +434,15 @@ public class RuneDexSyncPlugin extends Plugin
 				requestSnapshot();
 				return;
 			case "CONSENT_REQUIRED":
+				if (category == SyncScheduler.Category.QUESTS && !questConsentNoticeShown)
+				{
+					// Pairings made before quest sync did not include quest consent.
+					questConsentNoticeShown = true;
+					chat("To share quests, pair again from the app: this pairing did not include quests.");
+				}
+				log.debug("RuneDex sync dropped {} ({})", category, code);
+				scheduler.onPermanentFailure();
+				return;
 			case "INVALID_ARGUMENT":
 			case "PAYLOAD_TOO_LARGE":
 				log.debug("RuneDex sync dropped {} ({})", category, code);
@@ -558,6 +605,8 @@ public class RuneDexSyncPlugin extends Plugin
 		sessionRsn = null;
 		snapshotNeeded = false;
 		latestBank = null;
+		latestQuests = null;
+		ticksUntilQuestCheck = 0;
 	}
 
 	/**

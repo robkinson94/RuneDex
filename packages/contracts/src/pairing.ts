@@ -38,6 +38,8 @@ export const syncConsentSchema = z
     equipment: z.boolean(),
     skills: z.boolean(),
     bank: z.boolean(),
+    /** Added with quest sync; plugins paired before then send no value, meaning no consent. */
+    quests: z.boolean().default(false),
   })
   .strict();
 export type SyncConsent = z.infer<typeof syncConsentSchema>;

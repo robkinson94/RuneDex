@@ -3,6 +3,7 @@ import {
   MAX_TELEMETRY_BYTES,
   SKILL_KEYS,
   normaliseRsn,
+  questTitleForRuneLiteName,
   telemetryEnvelopeSchema,
   type HiscoresSkill,
   type ItemSlot,
@@ -96,6 +97,7 @@ function requireConsent(consent: SyncConsent, envelope: TelemetryEnvelope): void
     case 'equipment':
     case 'skills':
     case 'bank':
+    case 'quests':
       denied(envelope.kind);
       return;
     case 'heartbeat':
@@ -292,6 +294,24 @@ export async function handleIngestTelemetry(
             occupiedSlots: envelope.payload.slots.length,
             completeness: 'observed',
             observedAt: receivedAt,
+            schemaVersion: FIRESTORE_SCHEMA_VERSION,
+          });
+          transaction.set(
+            stateRef,
+            { lastHeartbeatAt: receivedAt, connectionStatus: 'online' },
+            { merge: true },
+          );
+          break;
+        case 'quests':
+          // The full list each time, so the stored progress is exactly what the game reported.
+          transaction.set(characterRef.collection('progress').doc('current'), {
+            quests: envelope.payload.quests.map(({ name, state: questState }) => ({
+              title: questTitleForRuneLiteName(name),
+              state: questState,
+            })),
+            source: 'runelite',
+            observedAt: receivedAt,
+            updatedAt: FieldValue.serverTimestamp(),
             schemaVersion: FIRESTORE_SCHEMA_VERSION,
           });
           transaction.set(

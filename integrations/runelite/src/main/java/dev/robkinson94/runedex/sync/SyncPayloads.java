@@ -3,6 +3,7 @@ package dev.robkinson94.runedex.sync;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -78,6 +79,63 @@ final class SyncPayloads
 		return skills;
 	}
 
+	/** Matches the quest name limit in packages/contracts telemetry.ts. */
+	static final int QUEST_NAME_MAX_LENGTH = 100;
+
+	/**
+	 * Wire name for a RuneLite {@code QuestState} constant name, or null for an unknown state
+	 * (a newer RuneLite could add one; it is then left out rather than guessed).
+	 */
+	static String questState(String runeLiteStateName)
+	{
+		switch (runeLiteStateName)
+		{
+			case "NOT_STARTED":
+				return "notStarted";
+			case "IN_PROGRESS":
+				return "inProgress";
+			case "FINISHED":
+				return "finished";
+			default:
+				return null;
+		}
+	}
+
+	/**
+	 * Quest name (RuneLite display name) to RuneLite state name, as [{name, state}]. Blank or
+	 * overlong names and unknown states are skipped; the first of any repeated name wins.
+	 */
+	static JsonArray quests(Map<String, String> stateByName)
+	{
+		Map<String, String> unique = new LinkedHashMap<>();
+		for (Map.Entry<String, String> entry : stateByName.entrySet())
+		{
+			String name = entry.getKey() == null ? "" : entry.getKey().trim();
+			String state = entry.getValue() == null ? null : questState(entry.getValue());
+			if (name.isEmpty() || name.length() > QUEST_NAME_MAX_LENGTH || state == null)
+			{
+				continue;
+			}
+			unique.putIfAbsent(name, state);
+		}
+		JsonArray quests = new JsonArray();
+		for (Map.Entry<String, String> entry : unique.entrySet())
+		{
+			JsonObject quest = new JsonObject();
+			quest.addProperty("name", entry.getKey());
+			quest.addProperty("state", entry.getValue());
+			quests.add(quest);
+		}
+		return quests;
+	}
+
+	static JsonObject questsPayload(JsonArray quests)
+	{
+		JsonObject payload = new JsonObject();
+		payload.add("quests", quests);
+		return payload;
+	}
+
 	static JsonObject snapshot(String rsn, JsonArray inventory, JsonArray equipment, JsonObject skills)
 	{
 		JsonObject payload = new JsonObject();
@@ -122,13 +180,14 @@ final class SyncPayloads
 	}
 
 	static JsonObject pairRequest(String code, String installationId, String pluginVersion, boolean inventory,
-		boolean equipment, boolean skills, boolean bank)
+		boolean equipment, boolean skills, boolean bank, boolean quests)
 	{
 		JsonObject consent = new JsonObject();
 		consent.addProperty("inventory", inventory);
 		consent.addProperty("equipment", equipment);
 		consent.addProperty("skills", skills);
 		consent.addProperty("bank", bank);
+		consent.addProperty("quests", quests);
 		JsonObject body = new JsonObject();
 		body.addProperty("code", code);
 		body.addProperty("installationId", installationId);

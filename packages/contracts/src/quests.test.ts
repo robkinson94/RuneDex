@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { questMarksSchema, questRequirementSchema, referenceQuestSchema } from './quests';
+import {
+  RUNELITE_QUEST_TITLE_ALIASES,
+  questMarksSchema,
+  questRequirementSchema,
+  questTitleForRuneLiteName,
+  referenceQuestSchema,
+} from './quests';
 
 const quest = {
   title: 'Synthetic Quest',
@@ -45,5 +51,15 @@ describe('quest contracts', () => {
   it('limits marked quests', () => {
     const many = Array.from({ length: 501 }, (_, index) => `Quest ${index}`);
     expect(questMarksSchema.safeParse({ completed: many, updatedAt: null }).success).toBe(false);
+  });
+});
+
+describe('RuneLite quest names', () => {
+  it('maps Recipe for Disaster parts to wiki titles and keeps other names', () => {
+    expect(questTitleForRuneLiteName('Recipe for Disaster - Wartface & Bentnoze')).toBe(
+      'Recipe for Disaster/Freeing the Goblin generals',
+    );
+    expect(questTitleForRuneLiteName('Animal Magnetism')).toBe('Animal Magnetism');
+    expect(Object.keys(RUNELITE_QUEST_TITLE_ALIASES)).toHaveLength(10);
   });
 });

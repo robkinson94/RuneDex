@@ -23,6 +23,7 @@ final class SyncScheduler
 		INVENTORY,
 		SKILLS,
 		BANK,
+		QUESTS,
 		HEARTBEAT
 	}
 

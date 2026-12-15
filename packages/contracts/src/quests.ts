@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { REFERENCE_LICENCE } from './reference';
 import { skillKeySchema } from './skills';
+import { questProgressStateSchema } from './telemetry';
 
 /** Wiki page titles as quest identifiers (stable in practice; renames are rare). */
 export const questTitleSchema = z.string().min(1).max(200);
@@ -103,3 +104,41 @@ export const questMarksSchema = z.object({
 });
 
 export type QuestMarks = z.infer<typeof questMarksSchema>;
+
+/**
+ * RuneLite names that differ from wiki titles: the Recipe for Disaster parts (RuneLite 1.13.10
+ * `Quest#getName` compared with the wiki quest lists on 15 December 2026). Every other released
+ * quest has the same name in both; names of miniquests are kept but match no quest.
+ */
+export const RUNELITE_QUEST_TITLE_ALIASES: Readonly<Record<string, string>> = {
+  "Recipe for Disaster - Another Cook's Quest": "Recipe for Disaster/Another Cook's Quest",
+  'Recipe for Disaster - Mountain Dwarf': 'Recipe for Disaster/Freeing the Mountain Dwarf',
+  'Recipe for Disaster - Wartface & Bentnoze': 'Recipe for Disaster/Freeing the Goblin generals',
+  'Recipe for Disaster - Pirate Pete': 'Recipe for Disaster/Freeing Pirate Pete',
+  'Recipe for Disaster - Lumbridge Guide': 'Recipe for Disaster/Freeing the Lumbridge Guide',
+  'Recipe for Disaster - Evil Dave': 'Recipe for Disaster/Freeing Evil Dave',
+  'Recipe for Disaster - Skrach Uglogwee': 'Recipe for Disaster/Freeing Skrach Uglogwee',
+  'Recipe for Disaster - Sir Amik Varze': 'Recipe for Disaster/Freeing Sir Amik Varze',
+  'Recipe for Disaster - King Awowogei': 'Recipe for Disaster/Freeing King Awowogei',
+  'Recipe for Disaster - Culinaromancer': 'Recipe for Disaster/Defeating the Culinaromancer',
+};
+
+export function questTitleForRuneLiteName(name: string): string {
+  return RUNELITE_QUEST_TITLE_ALIASES[name] ?? name;
+}
+
+/** Most observed quests stored; matches the telemetry limit. */
+const MAX_OBSERVED_QUESTS = 400;
+
+/**
+ * Client view of users/{uid}/characters/{cid}/progress/current, written only by the server from
+ * RuneLite quest sync. Titles are wiki titles where RuneDex knows the mapping.
+ */
+export const observedQuestProgressSchema = z.object({
+  quests: z
+    .array(z.object({ title: questTitleSchema, state: questProgressStateSchema }))
+    .max(MAX_OBSERVED_QUESTS),
+  observedAt: z.iso.datetime(),
+});
+
+export type ObservedQuestProgress = z.infer<typeof observedQuestProgressSchema>;

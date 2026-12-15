@@ -139,3 +139,39 @@ describe('item slot names', () => {
     }
   });
 });
+
+describe('quest telemetry', () => {
+  it('accepts quest states by RuneLite name and rejects duplicates or unknown states', () => {
+    const quests = [
+      { name: 'Synthetic Quest', state: 'finished' },
+      { name: 'Synthetic Sequel', state: 'inProgress' },
+    ];
+    expect(
+      telemetryEnvelopeSchema.safeParse({ ...base, kind: 'quests', payload: { quests } }).success,
+    ).toBe(true);
+    expect(
+      telemetryEnvelopeSchema.safeParse({
+        ...base,
+        kind: 'quests',
+        payload: { quests: [...quests, { name: 'Synthetic Quest', state: 'notStarted' }] },
+      }).success,
+    ).toBe(false);
+    expect(
+      telemetryEnvelopeSchema.safeParse({
+        ...base,
+        kind: 'quests',
+        payload: { quests: [{ name: 'Synthetic Quest', state: 'FINISHED' }] },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('treats quest consent as not given when an older plugin omits it', () => {
+    const request = redeemPairingCodeRequestSchema.parse({
+      code: 'AB2CD3EF',
+      installationId: 'synthetic-install-1',
+      pluginVersion: '0.1.0',
+      consent: { inventory: true, equipment: false, skills: true, bank: false },
+    });
+    expect(request.consent.quests).toBe(false);
+  });
+});

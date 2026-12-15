@@ -18,7 +18,13 @@ const HASH_A = '9007199254740993';
 const HASH_B = '-4611686018427387904';
 const SECRET = 'synthetic-account-key-secret-0123456789abcdef';
 const INSTALLATION = 'synthetic-install-1';
-const ALL_CONSENT: SyncConsent = { inventory: true, equipment: true, skills: true, bank: true };
+const ALL_CONSENT: SyncConsent = {
+  inventory: true,
+  equipment: true,
+  skills: true,
+  bank: true,
+  quests: true,
+};
 
 let now = new Date('2026-12-14T00:00:00.000Z');
 const clock = () => now;
@@ -79,7 +85,8 @@ async function seedCharacter(uid: string, characterId: string, rsn = 'Synth Alic
 async function pair(
   uid = ALICE,
   characterId = CHARACTER,
-  consent: SyncConsent = ALL_CONSENT,
+  // Input shape: plugins paired before quest sync omit `quests`.
+  consent: Partial<SyncConsent> = ALL_CONSENT,
 ): Promise<string> {
   const { code } = await handleCreatePairingCode(
     { db: db(), now: clock, rateLimit: generous },
@@ -321,6 +328,48 @@ describe('telemetry ingestion (emulator, SPEC §8 acceptance)', () => {
     await send(token, envelope('snapshot', snapshotPayload));
     await expectSyncError(
       send(token, envelope('bank', { slots: [{ slot: 0, itemId: 995, quantity: 1 }] })),
+      'CONSENT_REQUIRED',
+    );
+  });
+
+  it('stores reported quest states with wiki titles, replacing the previous report', async () => {
+    const token = await pair();
+    const progressDoc = () =>
+      db().doc(`users/${ALICE}/characters/${CHARACTER}/progress/current`).get();
+    await send(
+      token,
+      envelope('quests', {
+        quests: [
+          { name: 'Synthetic Quest', state: 'finished' },
+          { name: 'Recipe for Disaster - Evil Dave', state: 'inProgress' },
+        ],
+      }),
+    );
+    const progress = await progressDoc();
+    expect(progress.get('quests')).toEqual([
+      { title: 'Synthetic Quest', state: 'finished' },
+      { title: 'Recipe for Disaster/Freeing Evil Dave', state: 'inProgress' },
+    ]);
+    expect(progress.get('source')).toBe('runelite');
+
+    await send(
+      token,
+      envelope('quests', { quests: [{ name: 'Synthetic Quest', state: 'finished' }] }),
+    );
+    expect((await progressDoc()).get('quests')).toEqual([
+      { title: 'Synthetic Quest', state: 'finished' },
+    ]);
+  });
+
+  it('requires quest consent, which older pairings did not give', async () => {
+    const token = await pair(ALICE, CHARACTER, {
+      inventory: true,
+      equipment: true,
+      skills: true,
+      bank: true,
+    });
+    await expectSyncError(
+      send(token, envelope('quests', { quests: [{ name: 'Synthetic Quest', state: 'finished' }] })),
       'CONSENT_REQUIRED',
     );
   });
